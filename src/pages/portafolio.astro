@@ -60,7 +60,7 @@ const hoja = Array.from({ length: 72 }, (_, k) => trabajos[(k * 7) % trabajos.le
   <section class="galeria-wrap" aria-label="Trabajos">
     <ul id="galeria" class="galeria">
       {trabajos.map((t, i) => (
-        <li class="obra" data-cat={t.categoria} data-q={`${t.titulo} ${t.categoria}`} data-reveal style={`--i:${i % 4}`}>
+        <li class="obra" data-cat={t.categoria} data-q={`${t.titulo} ${t.categoria}`}>
           <button type="button" class="obra__btn" data-i={i} aria-label={`Ver en grande: ${t.titulo}, ${t.categoria}`}>
             <Foto src={t.mini ?? t.imagen} alt={`${t.titulo} · ${t.categoria}`} ratio="4 / 3" tono={i % 3 === 1 ? 'medio' : 'claro'} eager={i < 4} />
             <span class="obra__lupa" aria-hidden="true">Ver <Icon name="arrow" /></span>
@@ -243,6 +243,9 @@ const hoja = Array.from({ length: 72 }, (_, k) => trabajos[(k * 7) % trabajos.le
   .galeria :global([hidden]) { display: none !important; }
   .obra__btn { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; overflow: hidden; }
   .obra__btn :global(.foto img), .obra__btn :global(.foto .foto__vacio) { transition: transform .7s var(--ease-out); }
+  /* Galería sin animación de entrada: las fotos salen de una para buscar rápido */
+  :global(html.motion) .galeria :global(.foto img), :global(html.motion) .galeria :global(.foto .foto__vacio) { transform: none; }
+  :global(html.motion) .galeria :global(.foto .foto__marca) { transform: scale(1); transition: none; }
   .obra__lupa {
     position: absolute; right: 0; bottom: 0; display: none; align-items: center; gap: var(--space-xs);
     padding: var(--space-xs) var(--space-sm); background: var(--color-action-primary); color: var(--color-text-inverse);
@@ -256,7 +259,7 @@ const hoja = Array.from({ length: 72 }, (_, k) => trabajos[(k * 7) % trabajos.le
   @media (hover: hover) and (pointer: fine) {
     .obra__lupa { display: inline-flex; clip-path: inset(0 0 0 100%); transition: clip-path .35s var(--ease-out); }
     .obra__btn:hover .obra__lupa, .obra__btn:focus-visible .obra__lupa { clip-path: inset(0 0 0 0); }
-    .obra__btn:hover :global(.foto img), .obra__btn:hover :global(.foto .foto__vacio) { transform: scale(1.05); }
+    :global(html) .galeria .obra__btn:hover :global(.foto img), :global(html) .galeria .obra__btn:hover :global(.foto .foto__vacio) { transform: scale(1.05); }
   }
 
   /* Visor */
