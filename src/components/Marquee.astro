@@ -1,0 +1,24 @@
+---
+// Franja de servicios en bucle. Decorativa (los servicios están en el índice).
+// Con "reducir movimiento" queda quieta.
+const items = ['Diseño', 'Letreros', 'Plotter', 'Corte láser', 'Sellos', 'Estampados', 'Laminación', 'Impresión fotográfica', 'Instalación', 'Pocillos', 'Gran formato'];
+---
+<div class="marquee label label-lg" aria-hidden="true">
+  <div class="marquee__track">
+    {[0, 1].map(() => (
+      <div class="marquee__group">
+        {items.map((i) => <span>{i}<b>×</b></span>)}
+      </div>
+    ))}
+  </div>
+</div>
+<style>
+  .marquee { background: var(--color-bg-inverse); color: var(--color-text-inverse); overflow: hidden; padding-block: 18px; }
+  .marquee__track { display: flex; width: max-content; animation: marquee 40s linear infinite; }
+  .marquee:hover .marquee__track { animation-play-state: paused; }
+  .marquee__group { display: flex; }
+  .marquee span { display: inline-flex; gap: 24px; padding-right: 24px; white-space: nowrap; }
+  .marquee b { color: var(--color-brand-red); font-weight: 500; }
+  @keyframes marquee { to { transform: translateX(-50%); } }
+  @media (prefers-reduced-motion: reduce) { .marquee__track { animation: none; } }
+</style>

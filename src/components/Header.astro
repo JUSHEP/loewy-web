@@ -1,0 +1,134 @@
+---
+import Logo from './Logo.astro';
+import Icon from './Icon.astro';
+import BarraAnuncio from './BarraAnuncio.astro';
+import { negocio, waLink } from '../data/negocio';
+import { url, isActive } from '../lib/url';
+
+const links = [
+  { label: 'Servicios', path: '/servicios' },
+  { label: 'Portafolio', path: '/portafolio' },
+  { label: 'Contacto', path: '/contacto' },
+];
+const current = Astro.url.pathname;
+const { overlay = false } = Astro.props as { overlay?: boolean };
+---
+{!overlay && negocio.anuncio.activo && <BarraAnuncio />}
+{!overlay && !negocio.anuncio.activo && <div class="techbar label" aria-hidden="true">
+  <div class="wrap techbar__in">
+    <span>{negocio.coordenadas}</span>
+    <span>Bogotá<span class="techbar__extra"> · {negocio.horario}</span></span>
+  </div>
+</div>}
+
+<header class:list={['header', { 'header--overlay': overlay }]} data-overlay={overlay ? '' : undefined}>
+  <div class="wrap header__in">
+    <a class="header__logo" href={url('/')} aria-label="Loewy Design, ir al inicio">
+      <Logo title="Loewy Design" />
+    </a>
+    <nav class="header__nav" aria-label="Principal">
+      <ul>
+        {links.map((l) => (
+          <li>
+            <a href={url(l.path)} aria-current={isActive(current, l.path) ? 'page' : undefined}>
+              {l.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+    <a class="btn btn--primary header__cta" href={waLink()} target="_blank" rel="noopener">
+      Cotizar por WhatsApp <Icon name="whatsapp" />
+    </a>
+    <button class="header__toggle" type="button" aria-label="Abrir menú" aria-haspopup="dialog" data-menu-open>
+      <Icon name="menu" />
+    </button>
+  </div>
+</header>
+
+<dialog class="menu" aria-label="Menú">
+  <div class="menu__in">
+    <div class="menu__top">
+      <a class="header__logo" href={url('/')} aria-label="Loewy Design, ir al inicio"><Logo title="Loewy Design" /></a>
+      <button class="header__toggle" type="button" aria-label="Cerrar menú" data-menu-close><Icon name="close" /></button>
+    </div>
+    <nav aria-label="Menú móvil">
+      <ul class="menu__list">
+        {[{ label: 'Inicio', path: '/' }, ...links].map((l) => (
+          <li><a href={url(l.path)}><span class="h2">{l.label}</span></a></li>
+        ))}
+      </ul>
+    </nav>
+    <div class="menu__bottom">
+      <a class="btn btn--primary btn--block" href={waLink()} target="_blank" rel="noopener">Cotizar por WhatsApp <Icon name="whatsapp" /></a>
+      <p class="body-sm muted">Atendemos de {negocio.dias?.toLowerCase()} · {negocio.horario}</p>
+    </div>
+  </div>
+</dialog>
+
+<script is:inline>
+  (function () {
+    var d = document.querySelector('dialog.menu');
+    var open = document.querySelector('[data-menu-open]');
+    var close = d && d.querySelector('[data-menu-close]');
+    if (!d || !open) return;
+    open.addEventListener('click', function () { d.showModal(); });
+    close.addEventListener('click', function () { d.close(); open.focus(); });
+    d.addEventListener('click', function (e) { if (e.target.closest('a')) d.close(); });
+  })();
+</script>
+
+<style>
+  .techbar { border-bottom: 1px solid var(--color-border-default); color: var(--color-text-secondary); }
+  .techbar__in { display: flex; justify-content: space-between; padding-block: 8px; }
+  .techbar__extra { display: none; }
+  @media (min-width: 900px) { .techbar__extra { display: inline; } }
+
+  .header {
+    position: sticky; top: 0; z-index: 50;
+    background: color-mix(in srgb, var(--color-bg-primary) 94%, transparent);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--color-border-default);
+    transition: transform .35s cubic-bezier(.2,.7,.2,1);
+  }
+  :global(.header.is-hidden) { transform: translateY(-100%); }
+  /* Home: transparente sobre el video, sólido negro al bajar */
+  .header--overlay {
+    position: fixed; left: 0; right: 0; background: transparent; border-color: transparent; backdrop-filter: none;
+    color: var(--color-text-inverse); --logo-ink: var(--color-text-inverse);
+    transition: transform .35s cubic-bezier(.2,.7,.2,1), background-color .3s ease, border-color .3s ease;
+  }
+  :global(.header--overlay.is-solid) { background: rgb(4 6 6 / .92); border-color: #1f2121; backdrop-filter: blur(8px); }
+  .header__in { display: flex; align-items: center; justify-content: space-between; gap: var(--space-lg); min-height: var(--header-h); }
+  .header__logo { display: block; flex: none; }
+  .header__logo :global(.logo) { height: 36px; width: auto; }
+  .header__nav, .header__cta { display: none; }
+  .header__toggle {
+    display: grid; place-items: center; width: 44px; height: 44px; margin-right: -10px;
+    background: none; border: 0; cursor: pointer;
+  }
+  .header__toggle :global(svg) { width: 24px; height: 24px; }
+  @media (min-width: 900px) {
+    .header__logo :global(.logo) { height: 52px; }
+    .header__nav { display: block; }
+    .header__nav ul { display: flex; gap: var(--space-2xl); }
+    .header__nav a { display: inline-flex; align-items: baseline; gap: var(--space-xs); font-weight: 500; text-decoration: none; padding-block: 12px; }
+    .header__nav a:hover, .header__nav a[aria-current='page'] { text-decoration: underline; text-decoration-color: var(--color-brand-red); text-decoration-thickness: 2px; text-underline-offset: 8px; }
+    .header__cta { display: inline-flex; }
+    .header__toggle { display: none; }
+  }
+
+  .menu {
+    width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0;
+    background: var(--color-bg-primary); color: var(--color-text-primary);
+  }
+  .menu::backdrop { background: transparent; }
+  .menu__in { display: flex; flex-direction: column; justify-content: space-between; min-height: 100%; padding: 10px var(--page-x) calc(var(--space-xl) + env(safe-area-inset-bottom)); }
+  .menu__top { display: flex; align-items: center; justify-content: space-between; min-height: calc(var(--header-h) - 10px); }
+  .menu__top :global(.logo) { height: 36px; width: auto; }
+  .menu__list a {
+    display: flex; align-items: baseline; gap: var(--space-md); padding-block: var(--space-md);
+    border-bottom: 1px solid var(--color-border-default); text-decoration: none;
+  }
+  .menu__bottom { display: grid; gap: var(--space-sm); }
+</style>

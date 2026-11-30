@@ -1,0 +1,52 @@
+---
+// Animación de entrada del logo (~1,2 s). Una vez por visita (sesión del navegador),
+// se puede saltar tocando/presionando una tecla y no aparece con "reducir movimiento".
+// El contenido de la página ya está cargado detrás.
+import Logo from './Logo.astro';
+---
+<div class="intro-overlay" aria-hidden="true">
+  <Logo class="intro-logo" animated />
+</div>
+
+<script is:inline>
+  (function () {
+    var root = document.documentElement;
+    if (!root.classList.contains('intro')) return;
+    var done = false;
+    function end() {
+      if (done) return; done = true;
+      root.classList.remove('intro');
+      try { sessionStorage.setItem('loewy-intro', '1'); } catch (e) {}
+      window.removeEventListener('pointerdown', end);
+      window.removeEventListener('keydown', end);
+    }
+    window.addEventListener('pointerdown', end);
+    window.addEventListener('keydown', end);
+    setTimeout(end, 1500);
+  })();
+</script>
+
+<style is:global>
+  .intro-overlay { display: none; }
+  html.intro .intro-overlay {
+    position: fixed; inset: 0; z-index: 200; display: grid; place-items: center;
+    background: var(--color-bg-primary);
+    animation: intro-out .3s ease 1.2s forwards;
+  }
+  .intro-logo { width: min(60vw, 320px); height: auto; }
+  html.tema-oscuro.intro .intro-overlay { background: var(--color-bg-inverse); --logo-ink: var(--color-text-inverse); }
+  .logo--anim g { transform-box: fill-box; }
+  .logo--anim .logo__stripes path { opacity: 0; animation: intro-pop .18s ease-out forwards; }
+  .logo--anim .logo__stripes path:nth-child(1) { animation-delay: .00s; }
+  .logo--anim .logo__stripes path:nth-child(2) { animation-delay: .06s; }
+  .logo--anim .logo__stripes path:nth-child(3) { animation-delay: .12s; }
+  .logo--anim .logo__bar { clip-path: inset(0 100% 0 0); animation: intro-draw .4s cubic-bezier(.6,0,.2,1) .2s forwards; }
+  .logo--anim .logo__word { opacity: 0; transform: translateY(14%); animation: intro-rise .4s cubic-bezier(.2,.7,.2,1) .45s forwards; }
+  .logo--anim .logo__design { opacity: 0; animation: intro-fade .3s ease .8s forwards; }
+  @keyframes intro-pop { to { opacity: 1; } }
+  @keyframes intro-draw { to { clip-path: inset(0 0 0 0); } }
+  @keyframes intro-rise { to { opacity: 1; transform: none; } }
+  @keyframes intro-fade { to { opacity: 1; } }
+  @keyframes intro-out { to { opacity: 0; visibility: hidden; } }
+  @media (prefers-reduced-motion: reduce) { html.intro .intro-overlay { display: none; } }
+</style>

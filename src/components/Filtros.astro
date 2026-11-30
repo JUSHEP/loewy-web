@@ -1,0 +1,54 @@
+---
+// Filtros por categoría. Sin JavaScript se ve todo; con JS filtra los elementos [data-cat] del destino
+// y avisa con el evento "filtrado" (lo usa el visor del portafolio).
+// variante "cajas" (botones con borde) o "selector" (bloque gris, la activa en negro).
+interface Props { items: string[]; destino: string; etiqueta: string; variante?: 'cajas' | 'selector' }
+const { items, destino, etiqueta, variante = 'cajas' } = Astro.props;
+---
+<div class:list={['filtros', `filtros--${variante}`]} role="group" aria-label={etiqueta} data-filtros={destino}>
+  <button type="button" class="filtro label" aria-pressed="true" data-f="*">Todos</button>
+  {items.map((i) => <button type="button" class="filtro label" aria-pressed="false" data-f={i}>{i}</button>)}
+</div>
+<script is:inline>
+  (function () {
+    document.querySelectorAll('[data-filtros]').forEach(function (g) {
+      if (g.dataset.ready) return; g.dataset.ready = '1';
+      g.addEventListener('click', function (e) {
+        var b = e.target.closest('button'); var dest = document.querySelector(g.dataset.filtros); if (!b || !dest) return;
+        g.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+        var f = b.dataset.f;
+        dest.classList.toggle('is-filtered', f !== '*');
+        dest.querySelectorAll('[data-cat]').forEach(function (el) { el.hidden = f !== '*' && el.dataset.cat !== f; });
+        // En el celular, deja visible el botón elegido
+        if (g.scrollWidth > g.clientWidth) b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+        dest.dispatchEvent(new CustomEvent('filtrado', { detail: { filtro: f === '*' ? 'Todos' : f } }));
+      });
+    });
+  })();
+</script>
+<style>
+  .filtros { display: flex; gap: var(--space-xs); overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; margin-inline: calc(var(--page-x) * -1); padding-inline: var(--page-x); }
+  .filtros::-webkit-scrollbar { display: none; }
+  .filtro {
+    flex: none; min-height: 44px; padding: 0 var(--space-md); cursor: pointer;
+    background: var(--color-bg-primary); color: var(--color-text-primary);
+    border: 1px solid var(--color-border-strong); border-radius: var(--radius-none);
+  }
+  .filtro[aria-pressed='true'] { background: var(--color-bg-inverse); color: var(--color-text-inverse); }
+  .filtro:hover { border-color: var(--color-brand-red); }
+  @media (min-width: 900px) { .filtros { flex-wrap: wrap; margin-inline: 0; padding-inline: 0; overflow: visible; } }
+
+  /* Variante selector: un bloque gris; la categoría activa se pinta de negro */
+  .filtros--selector {
+    display: flex; gap: 2px; width: max-content; max-width: 100%;
+    margin: 0; padding: 4px; background: var(--color-bg-secondary); border-radius: 10px;
+  }
+  .filtros--selector .filtro {
+    min-height: 40px; padding: 0 var(--space-md); border: 0; border-radius: 7px;
+    background: transparent; color: var(--color-text-primary);
+    transition: background-color .25s ease, color .25s ease;
+  }
+  .filtros--selector .filtro:hover { background: var(--color-border-default); border: 0; }
+  .filtros--selector .filtro[aria-pressed='true'] { background: var(--color-bg-inverse); color: var(--color-text-inverse); }
+  @media (min-width: 900px) { .filtros--selector { flex-wrap: nowrap; padding: 4px; overflow: visible; } }
+</style>

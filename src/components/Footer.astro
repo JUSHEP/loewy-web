@@ -1,0 +1,67 @@
+---
+import Logo from './Logo.astro';
+import Separador from './Separador.astro';
+import { negocio, waLink } from '../data/negocio';
+import { url } from '../lib/url';
+---
+<Separador />
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer__top">
+      <div class="footer__brand">
+        <a href={url('/')} aria-label="Loewy Design, ir al inicio"><Logo class="footer__logo" /></a>
+        <p>Diseño en Bogotá.</p>
+      </div>
+      <div class="footer__cols">
+        <div>
+          <h2 class="label footer__h">Contacto</h2>
+          <ul>
+            <li><a href={waLink()} target="_blank" rel="noopener">WhatsApp {negocio.whatsappVisible}</a></li>
+            <li>{negocio.dias} · {negocio.horario}</li>
+            <li><a href={negocio.mapa.url} target="_blank" rel="noopener">{negocio.direccion} · Bogotá</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2 class="label footer__h">Navegación</h2>
+          <ul>
+            <li><a href={url('/servicios')}>Servicios</a></li>
+            <li><a href={url('/portafolio')}>Portafolio</a></li>
+            <li><a href={url('/contacto')}>Contacto</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2 class="label footer__h">Redes</h2>
+          <ul>
+            {negocio.redes.length
+              ? negocio.redes.map((r) => <li><a href={r.url} target="_blank" rel="noopener">{r.nombre}</a></li>)
+              : <li class="pend">Por confirmar</li>}
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="footer__legal label">
+      <span>© {new Date().getFullYear()} Loewy Design</span>
+      <span>Política de datos por confirmar</span>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .footer { background: var(--color-bg-inverse); color: var(--color-text-inverse); padding-block: var(--space-2xl) calc(var(--space-xl) + 72px); }
+  .footer__top { display: grid; gap: var(--space-xl); }
+  .footer__brand { display: grid; gap: var(--space-md); }
+  .footer :global(.footer__logo) { height: 44px; width: auto; --logo-ink: var(--color-text-inverse); }
+  .footer__cols { display: grid; gap: var(--space-xl); }
+  .footer__h { color: var(--color-brand-red); margin-bottom: var(--space-sm); }
+  .footer ul { display: grid; gap: var(--space-xs); font-size: var(--text-body-sm); color: var(--primitive-gray-300); }
+  .footer a { text-decoration: none; display: inline-block; padding-block: 4px; }
+  .footer a:hover { color: var(--color-text-inverse); text-decoration: underline; }
+  .pend { opacity: .7; }
+  .footer__legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-xs); margin-top: var(--space-2xl); padding-top: var(--space-lg); border-top: 1px solid #2a2a2a; color: var(--primitive-gray-300); }
+  @media (min-width: 900px) {
+    .footer { padding-block: var(--space-4xl) var(--space-xl); }
+    .footer__top { grid-template-columns: 1fr auto; }
+    .footer__cols { grid-template-columns: repeat(3, auto); gap: var(--space-3xl); }
+    .footer :global(.footer__logo) { height: 64px; }
+  }
+</style>

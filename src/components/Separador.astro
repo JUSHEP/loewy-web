@@ -1,0 +1,12 @@
+---
+// La barra roja del logo usada como separador entre secciones.
+---
+<div class="separador" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+<style>
+  .separador { display: flex; gap: 3px; height: 8px; background: var(--color-bg-inverse); }
+  .separador i, .separador b { background: var(--color-brand-red); }
+  .separador i:nth-child(1) { width: 2px; }
+  .separador i:nth-child(2) { width: 4px; }
+  .separador i:nth-child(3) { width: 6px; }
+  .separador b { flex: 1; }
+</style>

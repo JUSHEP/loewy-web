@@ -1,0 +1,58 @@
+---
+import { asset } from '../lib/url';
+// Espacio de foto con marcas de corte de imprenta.
+// Mientras no haya foto real (src = null) muestra un espacio marcado "por confirmar".
+interface Props {
+  src?: string | null;
+  alt: string;
+  pie?: string;
+  medida?: string | null;
+  ratio?: string; // ej. "4 / 3"
+  class?: string;
+  tono?: 'claro' | 'medio';
+  eager?: boolean;
+}
+const { src: srcIn = null, alt, pie, medida, ratio = '4 / 3', class: cls, tono = 'claro', eager = false } = Astro.props;
+const src = asset(srcIn);
+---
+<figure class:list={['foto', `foto--${tono}`, cls]} style={`--ratio:${ratio}`}>
+  {src
+    ? <img src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" />
+    : <div class="foto__vacio" role="img" aria-label={alt}><span class="foto__patron"></span></div>}
+  <span class="foto__marca foto__marca--tl" aria-hidden="true"></span>
+  <span class="foto__marca foto__marca--tr" aria-hidden="true"></span>
+  <span class="foto__marca foto__marca--bl" aria-hidden="true"></span>
+  <span class="foto__marca foto__marca--br" aria-hidden="true"></span>
+  {/* Las notas "por confirmar" solo salen mientras no haya foto real */}
+  {/* Sin foto real: collage del taller en blanco y negro (sin notas "por confirmar") */}
+</figure>
+
+<style>
+  .foto { position: relative; margin: 0; aspect-ratio: var(--ratio); overflow: hidden; background: var(--color-bg-secondary); }
+  .foto--medio { background: var(--color-border-default); }
+  .foto img, .foto__vacio { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .foto__vacio { background: var(--color-bg-inverse); overflow: hidden; }
+  .foto__patron {
+    position: absolute; inset: -2px; opacity: .35; filter: grayscale(1);
+    background-image: url('../assets/patron-taller.svg'); background-size: 420px 420px; background-repeat: repeat;
+  }
+  .foto__marca { position: absolute; width: 16px; height: 16px; border: 0 solid var(--color-brand-red); }
+  .foto__marca--tl { top: 10px; left: 10px; border-top-width: 1.5px; border-left-width: 1.5px; }
+  .foto__marca--tr { top: 10px; right: 10px; border-top-width: 1.5px; border-right-width: 1.5px; }
+  .foto__marca--bl { bottom: 10px; left: 10px; border-bottom-width: 1.5px; border-left-width: 1.5px; }
+  .foto__marca--br { bottom: 10px; right: 10px; border-bottom-width: 1.5px; border-right-width: 1.5px; }
+  .foto__cota {
+    position: absolute; top: 24px; left: 32px; display: flex; align-items: center; gap: 8px;
+    color: var(--color-brand-red); white-space: nowrap;
+  }
+  .foto__cota-linea { position: relative; width: 32px; height: 1px; background: currentColor; }
+  .foto__cota-linea:first-child::before, .foto__cota-linea:last-child::after {
+    content: ''; position: absolute; top: -5px; width: 1px; height: 11px; background: currentColor;
+  }
+  .foto__cota-linea:first-child::before { left: 0; }
+  .foto__cota-linea:last-child::after { right: 0; }
+  .foto__pie {
+    position: absolute; left: 32px; bottom: 24px; color: var(--color-text-secondary);
+    background: var(--color-bg-primary); padding: 2px 6px;
+  }
+</style>

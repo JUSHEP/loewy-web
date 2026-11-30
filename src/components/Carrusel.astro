@@ -1,0 +1,113 @@
+---
+// Carrusel horizontal de trabajos (estilo retrospectiva de Pentagram):
+// banda oscura, piezas verticales con su etiqueta encima. Se desliza solo, muy despacio,
+// y al pasar el mouse baja la velocidad (como Pentagram). Al tocar o arrastrar se detiene para moverlo a mano.
+// Con "reducir movimiento" no se mueve solo.
+import Foto from './Foto.astro';
+import { url } from '../lib/url';
+import type { Trabajo } from '../data/portafolio';
+interface Props { titulo: string; texto: string; items: Trabajo[] }
+const { titulo, texto, items } = Astro.props;
+---
+<section class="carrusel" aria-labelledby="carrusel-t" data-carrusel>
+  <div class="wrap carrusel__head">
+    <div class="carrusel__intro">
+      <h2 id="carrusel-t" class="h2" data-reveal="mask">{titulo}</h2>
+      <p class="body-sm carrusel__txt" data-reveal style="--i:1">{texto}</p>
+    </div>
+    <span class="label carrusel__n" aria-hidden="true">({items.length})</span>
+  </div>
+  <div class="carrusel__pista" tabindex="0" aria-label="Trabajos, desliza para ver más">
+    <ul class="carrusel__fila">
+      {items.map((t) => (
+        <li class="pieza">
+          <span class="label pieza__lbl">{t.categoria}</span>
+          <Foto src={t.imagen} alt={`${t.titulo} · ${t.categoria}`} ratio="2 / 3" />
+        </li>
+      ))}
+      {items.map((t) => (
+        <li class="pieza" aria-hidden="true" data-copia>
+          <span class="label pieza__lbl">{t.categoria}</span>
+          <Foto src={t.imagen} alt="" ratio="2 / 3" />
+        </li>
+      ))}
+    </ul>
+  </div>
+  <div class="carrusel__pie">
+    <a class="carrusel__mas" href={url('/portafolio')}>Ver todo el portafolio <span aria-hidden="true">+</span></a>
+  </div>
+</section>
+
+<script is:inline>
+  (function () {
+    var c = document.querySelector('[data-carrusel]'); if (!c) return;
+    var pista = c.querySelector('.carrusel__pista');
+    var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var pausa = false, visible = false, raf = 0, ultimo = 0, pos = 0;
+    var VEL = 32, VEL_LENTA = 7, vel = VEL, objetivo = VEL; // px por segundo
+    function mitad() { return pista.scrollWidth / 2; }
+    function paso(t) {
+      raf = requestAnimationFrame(paso);
+      var dt = ultimo ? Math.min(.05, (t - ultimo) / 1000) : 0; ultimo = t;
+      if (pausa) { pos = pista.scrollLeft; return; }
+      vel += (objetivo - vel) * Math.min(1, dt * 4); // cambio de velocidad suave
+      pos += vel * dt; // se acumula en decimales (scrollLeft redondea)
+      if (pos >= mitad()) pos -= mitad();
+      pista.scrollLeft = pos;
+    }
+    function actualizar() {
+      var debe = visible && !reduce && !document.hidden;
+      if (debe && !raf) { ultimo = 0; raf = requestAnimationFrame(paso); }
+      if (!debe && raf) { cancelAnimationFrame(raf); raf = 0; }
+    }
+    // Vuelta infinita también al deslizar a mano
+    pista.addEventListener('scroll', function () {
+      if (pista.scrollLeft >= mitad()) pista.scrollLeft -= mitad();
+      else if (pista.scrollLeft <= 0 && pausa) pista.scrollLeft += mitad();
+      if (pausa) pos = pista.scrollLeft;
+    }, { passive: true });
+    // Mouse encima o foco: más lento. Toque: se detiene para deslizar a mano.
+    pista.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') objetivo = VEL_LENTA; });
+    pista.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') objetivo = VEL; });
+    pista.addEventListener('focusin', function () { objetivo = VEL_LENTA; });
+    pista.addEventListener('focusout', function () { objetivo = VEL; });
+    pista.addEventListener('touchstart', function () { pausa = true; }, { passive: true });
+    pista.addEventListener('touchend', function () { setTimeout(function () { pausa = false; }, 2500); });
+    // Arrastrar con el mouse en computador
+    var down = false, x0 = 0, s0 = 0;
+    pista.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'mouse') return; down = true; pausa = true; x0 = e.clientX; s0 = pista.scrollLeft; pista.classList.add('arrastrando'); });
+    window.addEventListener('pointermove', function (e) { if (down) pista.scrollLeft = s0 - (e.clientX - x0); });
+    window.addEventListener('pointerup', function () { if (down) { pos = pista.scrollLeft; pausa = false; } down = false; pista.classList.remove('arrastrando'); });
+    new IntersectionObserver(function (es) { visible = es[0].isIntersecting; actualizar(); }).observe(c);
+    document.addEventListener('visibilitychange', actualizar);
+  })();
+</script>
+
+<style>
+  .carrusel { background: var(--color-bg-inverse); color: var(--color-text-inverse); padding-block: var(--space-3xl) var(--space-xl); }
+  .carrusel__head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-lg); margin-bottom: var(--space-2xl); }
+  .carrusel__intro { display: grid; gap: var(--space-md); max-width: 60ch; }
+  .carrusel__txt { color: var(--primitive-gray-300); }
+  .carrusel__n { color: var(--primitive-gray-300); flex: none; }
+  .carrusel__pista { overflow-x: auto; scrollbar-width: none; cursor: grab; }
+  .carrusel__pista::-webkit-scrollbar { display: none; }
+  .carrusel__pista.arrastrando { cursor: grabbing; user-select: none; }
+  .carrusel__pista:focus-visible { outline-offset: -2px; }
+  .carrusel__fila { display: flex; gap: var(--space-sm); width: max-content; padding-inline: var(--page-x); }
+  .pieza { width: 160px; flex: none; display: grid; gap: var(--space-xs); }
+  .pieza__lbl { color: var(--primitive-gray-500); }
+  .pieza :global(.foto) { background: #1d1f1f; }
+  .pieza :global(img) { pointer-events: none; }
+  .carrusel__pie { display: flex; justify-content: center; margin-top: var(--space-xl); }
+  .carrusel__mas {
+    display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 44px; padding: 0 var(--space-md);
+    background: #2a2c2c; color: var(--color-text-inverse); border-radius: var(--radius-sm);
+    font-size: var(--text-body-sm); font-weight: 500; text-decoration: none; transition: background-color .2s ease;
+  }
+  .carrusel__mas:hover { background: var(--color-action-primary); }
+  @media (min-width: 900px) {
+    .carrusel { padding-block: var(--space-4xl) var(--space-2xl); }
+    .pieza { width: 200px; }
+    .carrusel__fila { gap: var(--space-md); }
+  }
+</style>

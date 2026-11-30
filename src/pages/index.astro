@@ -1,0 +1,238 @@
+---
+import Base from '../layouts/Base.astro';
+import Foto from '../components/Foto.astro';
+import HeroFondo from '../components/HeroFondo.astro';
+import Icon from '../components/Icon.astro';
+import Marquee from '../components/Marquee.astro';
+import Carrusel from '../components/Carrusel.astro';
+import CtaFinal from '../components/CtaFinal.astro';
+import { servicios, num } from '../data/servicios';
+import { trabajos } from '../data/portafolio';
+import { destacados } from '../data/destacados';
+import { carrusel } from '../data/carrusel';
+import { asset } from '../lib/url';
+import { waLink } from '../data/negocio';
+import { url } from '../lib/url';
+
+// Trabajos: 3 destacados a todo el ancho (uno debajo del otro) + carrusel con el resto
+---
+<Base
+  title="Loewy Design"
+  description="Diseño en Bogotá: letreros y avisos, impresión en gran formato, corte láser, sellos, estampados y objetos personalizados. Cotiza por WhatsApp."
+  intro
+>
+  <!-- HERO -->
+  <section class="hero" aria-labelledby="hero-t">
+    <HeroFondo class="hero__foto" />
+    <div class="hero__sombra" aria-hidden="true"></div>
+    <div class="wrap hero__in">
+      <p class="label hero__lbl">Diseño · Bogotá</p>
+      <h1 id="hero-t" class="display hero__t">
+        <span class="ln"><span>Lo diseñamos.</span></span>
+        <span class="ln"><span>Lo construimos.</span></span>
+        <span class="ln ln--red"><span>Lo instalamos.</span></span>
+      </h1>
+      <div class="hero__btns">
+        <a class="btn btn--primary" href={waLink()} target="_blank" rel="noopener">Cotizar por WhatsApp <Icon name="whatsapp" /></a>
+        <a class="btn btn--secondary hero__btn2" href={url('/portafolio')}>Ver trabajos</a>
+      </div>
+    </div>
+  </section>
+
+  <Marquee />
+
+
+  <!-- 01 TRABAJOS · destacados a todo el ancho -->
+  <section class="trabajos" aria-labelledby="trabajos-t">
+    <h2 id="trabajos-t" class="sr-only">Trabajos destacados</h2>
+    <div class="destacados">
+      {destacados.map((t, i) => (
+        <article class="destacado" style={`--foco:${t.foco}`}>
+          {t.cuadricula ? (
+            <div class="cuadricula">
+              {t.cuadricula.map((f) => <img src={asset(f)} alt="" loading="lazy" decoding="async" />)}
+            </div>
+          ) : (
+            <Foto src={t.imagen} alt={t.alt} ratio="auto" class="destacado__foto" eager={i === 0} />
+          )}
+          <div class="destacado__sombra" aria-hidden="true"></div>
+          <div class="wrap destacado__info">
+            <p class="label destacado__cat" data-reveal="wipe">{String(i + 1).padStart(2, '0')} · {t.categoria}</p>
+            <h3 class="h1" data-reveal="mask" style="--i:1">{t.titulo}</h3>
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <Carrusel
+    titulo="Más trabajos"
+    texto="Letreros, gran formato, corte y piezas personalizadas hechas en nuestra empresa."
+    items={carrusel}
+  />
+
+  <!-- 02 SERVICIOS · ÍNDICE -->
+  <section class="section indice" aria-labelledby="servicios-t">
+    <div class="wrap">
+      <div class="indice__head">
+        <h2 id="servicios-t" class="indice__t" data-reveal="mask">Te ofrecemos</h2>
+      </div>
+      <ol class="indice__lista" data-acordeon>
+        {servicios.map((s, i) => (
+          <li class="item" data-reveal style={`--i:${i % 7}`}>
+            <button class="fila" type="button" aria-expanded="false" aria-controls={`panel-${s.slug}`}>
+              <span class="label accent fila__n">{num(i)}</span>
+              <span class="fila__nombre">{s.nombre}</span>
+              <span class="label muted fila__cat">{s.categoria}</span>
+              <span class="fila__signo" aria-hidden="true"></span>
+            </button>
+            <div class="panel" id={`panel-${s.slug}`} role="region" aria-label={s.nombre}>
+              <div class="panel__in">
+                {[0, 1, 2].map((n) => <Foto src={s.fotos?.[n]} alt={`${s.nombre}, ejemplo ${n + 1}`} ratio="4 / 3" />)}
+                <a class="ficha-cta" href={url(`/servicios#${s.slug}`)}>
+                  <span class="label ficha-cta__lbl">{s.nombre}</span>
+                  <span class="ficha-cta__txt">Conoce más</span>
+                  <span class="ficha-cta__flecha" aria-hidden="true"><Icon name="arrow" /></span>
+                </a>
+              </div>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+
+  <CtaFinal titulo="¿Tienes un proyecto?" />
+</Base>
+
+<script is:inline>
+  (function () {
+    var lista = document.querySelector('[data-acordeon]'); if (!lista) return;
+    lista.classList.add('js');
+    var items = Array.prototype.slice.call(lista.querySelectorAll('.item'));
+    var hover = matchMedia('(hover: hover) and (pointer: fine)').matches;
+    function abrir(it, si) {
+      items.forEach(function (o) {
+        var on = si && o === it;
+        o.classList.toggle('abierto', on);
+        o.querySelector('.fila').setAttribute('aria-expanded', String(on));
+      });
+    }
+    items.forEach(function (it) {
+      var btn = it.querySelector('.fila');
+      btn.addEventListener('click', function () { abrir(it, !it.classList.contains('abierto')); });
+      if (hover) {
+        var t = 0;
+        it.addEventListener('pointerenter', function () { clearTimeout(t); t = setTimeout(function () { abrir(it, true); }, 120); });
+        it.addEventListener('pointerleave', function () { clearTimeout(t); });
+      }
+    });
+    if (hover) lista.addEventListener('pointerleave', function () { abrir(null, false); });
+  })();
+</script>
+
+<style>
+  .nota { margin-top: var(--space-lg); }
+  /* Trabajos destacados: imágenes horizontales a todo el ancho, una debajo de otra */
+  .destacados { display: grid; gap: 4px; }
+  .destacado { position: relative; min-height: 62svh; display: flex; align-items: flex-end; color: var(--color-text-inverse); overflow: hidden; }
+  .destacado :global(.destacado__foto) { position: absolute; inset: 0; aspect-ratio: auto; }
+  .destacado :global(.destacado__foto img) { object-position: var(--foco, 50% 50%); }
+  .destacado :global(.destacado__foto .foto__cota) { left: var(--page-x); }
+  /* Cuadrícula 3×2 uniforme de trabajos reales */
+  .cuadricula { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); gap: 8px; background: var(--color-bg-inverse); }
+  @media (min-width: 900px) { .cuadricula { gap: 16px; } }
+  .cuadricula img:first-child:nth-last-child(5) { grid-row: span 2; }
+  .cuadricula img { width: 100%; height: 100%; min-height: 0; object-fit: cover; display: block; }
+  .destacado__sombra { position: absolute; inset: 0; background: linear-gradient(to top, rgb(4 6 6 / .7), rgb(4 6 6 / 0) 55%); }
+  .destacado__info { position: relative; display: grid; gap: var(--space-xs); padding-block: var(--space-xl); }
+  .destacado__cat { color: var(--primitive-gray-300); }
+  @media (min-width: 900px) {
+      .destacado { min-height: 0; aspect-ratio: 16 / 7; }
+    .destacado__info { padding-block: var(--space-2xl); }
+  }
+  /* Hero a sangre */
+  .hero { position: relative; display: flex; align-items: flex-end; min-height: min(82svh, 760px); color: var(--color-text-inverse); overflow: hidden; }
+  .hero :global(.hero__foto) { position: absolute; inset: 0; aspect-ratio: auto; }
+  .hero__sombra { position: absolute; inset: 0; background: linear-gradient(to top, rgb(4 6 6 / .85) 0%, rgb(4 6 6 / .45) 45%, rgb(4 6 6 / 0) 75%); }
+  .hero__in { position: relative; display: grid; gap: var(--space-lg); padding-block: var(--space-4xl) var(--space-2xl); }
+  .hero__lbl { color: var(--primitive-gray-300); }
+  .hero__btns { display: grid; gap: var(--space-sm); }
+  .hero__btn2 { color: var(--color-text-inverse); border-color: var(--color-text-inverse); }
+  .hero__btn2:hover { background: var(--color-bg-primary); color: var(--color-text-primary); }
+  @media (min-width: 900px) {
+    .hero__in { padding-block: var(--space-5xl) var(--space-3xl); }
+    .hero__btns { display: flex; }
+  }
+
+  /* Hero: entrada línea por línea */
+  .hero__t .ln { display: block; overflow: hidden; padding-bottom: .1em; margin-bottom: -.1em; }
+  .hero__t .ln > span { display: block; }
+  .hero__t .ln--red { color: var(--color-brand-red); }
+  :global(html.motion) .hero__t .ln > span { transform: translateY(110%); transition: transform 1s var(--ease-out); }
+  :global(html.motion) .hero__t .ln:nth-child(2) > span { transition-delay: .1s; }
+  :global(html.motion) .hero__t .ln:nth-child(3) > span { transition-delay: .2s; }
+  :global(html.motion.hero-in) .hero__t .ln > span { transform: none; }
+  :global(html.motion) .hero__lbl, :global(html.motion) .hero__btns { opacity: 0; transform: translateY(16px); transition: opacity .8s var(--ease-out) .35s, transform .8s var(--ease-out) .35s; }
+  :global(html.motion.hero-in) .hero__lbl, :global(html.motion.hero-in) .hero__btns { opacity: 1; transform: none; }
+  :global(html.motion) .hero :global(.hero__foto) { will-change: transform; }
+
+
+
+  .sec-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: var(--space-lg); }
+  :global(.ico) { width: 18px; height: 18px; }
+
+  /* Índice de servicios: lista que se abre (tira de 3 fotos + descripción + cotizar) */
+  .indice { border-top: 1px solid var(--color-border-strong); }
+  .indice__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: var(--space-md) var(--space-lg); margin-bottom: var(--space-2xl); }
+  .indice__t { font-size: var(--text-display); font-weight: 700; line-height: .98; letter-spacing: -0.03em; }
+  .indice__lista { border-top: 1px solid var(--color-border-strong); }
+  .item { border-bottom: 1px solid var(--color-border-default); }
+  .fila {
+    width: 100%; display: grid; grid-template-columns: 32px 1fr 18px; align-items: center; gap: var(--space-md);
+    min-height: 56px; padding: var(--space-md) 0; background: none; border: 0; text-align: left; cursor: pointer;
+    font: inherit; color: inherit;
+  }
+  .fila__nombre { font-size: var(--text-body-lg); font-weight: 500; line-height: 1.3; transition: font-size .3s var(--ease-out), color .2s ease; }
+  .fila__cat { display: none; }
+  .fila__signo { position: relative; width: 16px; height: 16px; justify-self: end; }
+  .fila__signo::before, .fila__signo::after { content: ''; position: absolute; left: 0; top: 7px; width: 16px; height: 2px; background: currentColor; transition: transform .3s var(--ease-out); }
+  .fila__signo::after { transform: rotate(90deg); }
+  .item.abierto .fila__signo::after { transform: rotate(0); }
+  .item.abierto .fila__nombre { color: var(--color-text-accent); }
+
+  /* Panel: abierto sin JS; con JS se pliega y se anima la altura */
+  .panel { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .45s var(--ease-out); }
+  :global([data-acordeon].js) .panel { grid-template-rows: 0fr; }
+  :global([data-acordeon].js) .item.abierto .panel { grid-template-rows: 1fr; }
+  .panel__in {
+    overflow: hidden; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-xs);
+  }
+  .item.abierto .panel__in { padding-bottom: var(--space-lg); }
+  /* Tarjeta para entrar al servicio: del tamaño de una foto, negra, se vuelve roja al pasar */
+  .ficha-cta {
+    position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: var(--space-sm);
+    aspect-ratio: 4 / 3; align-self: start; min-height: 0; padding: var(--space-sm) var(--space-md); text-decoration: none;
+    background: var(--color-bg-inverse); color: var(--color-text-inverse); overflow: hidden;
+    transition: background-color .25s ease;
+  }
+  .ficha-cta__lbl { color: var(--primitive-gray-300); }
+  .ficha-cta__txt { font-size: var(--text-h3); font-weight: 500; line-height: 1.15; padding-right: 40px; }
+  @media (max-width: 899px) { .ficha-cta__txt { font-size: var(--text-body-lg); padding-right: 30px; } .ficha-cta__flecha { width: 22px; height: 22px; } }
+  .ficha-cta__flecha { position: absolute; right: var(--space-md); bottom: var(--space-md); width: 28px; height: 28px; transition: transform .3s var(--ease-out); }
+  .ficha-cta__flecha :global(svg) { width: 100%; height: 100%; }
+  .ficha-cta:hover, .ficha-cta:focus-visible { background: var(--color-action-primary); }
+  .ficha-cta:hover .ficha-cta__flecha, .ficha-cta:focus-visible .ficha-cta__flecha { transform: translate(4px, -4px); }
+  .ficha-cta:hover .ficha-cta__lbl { color: var(--color-text-inverse); }
+  @media (min-width: 900px) {
+    .fila { grid-template-columns: 40px 1fr auto 18px; padding-block: 20px; }
+    .fila__nombre { font-size: var(--text-h3); }
+    .item.abierto .fila__nombre { font-size: var(--text-h2); }
+    .fila__cat { display: block; }
+    .panel__in { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-sm); padding-left: calc(40px + var(--space-md)); }
+    .item.abierto .panel__in { padding-bottom: var(--space-xl); }
+  }
+  @media (prefers-reduced-motion: reduce) { .panel, .fila__nombre { transition: none; } }
+
+</style>

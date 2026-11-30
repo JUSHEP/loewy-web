@@ -1,0 +1,307 @@
+---
+/*
+  Portafolio · galería para mostrar trabajos a los clientes.
+  - Portada: "hoja de contactos" armada con las mismas fotos del portafolio.
+  - Filtros tipo selector, fijos arriba mientras se baja.
+  - Todas las fotos del mismo tamaño (4:3). Al tocar una se abre el visor a pantalla
+    completa; se pasa de foto con flechas, teclado o deslizando, respetando el filtro.
+*/
+import Base from '../layouts/Base.astro';
+import Filtros from '../components/Filtros.astro';
+import Foto from '../components/Foto.astro';
+import Icon from '../components/Icon.astro';
+import CtaFinal from '../components/CtaFinal.astro';
+import { trabajos, categoriasTrabajo } from '../data/portafolio';
+import { asset } from '../lib/url';
+
+// Miniaturas para la portada: se repiten las fotos hasta llenar la hoja
+const hoja = Array.from({ length: 72 }, (_, k) => trabajos[(k * 7) % trabajos.length]); // salteadas, para que se mezclen categorías
+---
+<Base
+  title="Portafolio"
+  description="Portafolio de Loewy Design en Bogotá: letreros, impresión en gran formato, corte láser y objetos personalizados."
+>
+  <!-- Portada: hoja de contactos con las fotos del portafolio -->
+  <section class="portada" aria-labelledby="t">
+    <div class="hoja" aria-hidden="true">
+      <div class="hoja__cinta">
+        {[0, 1].map(() => (
+          <div class="hoja__grupo">
+            {hoja.map((t, k) => (
+              <span class:list={['hoja__cuadro', `hoja__cuadro--${k % 4}`]}>
+                {(t.mini || t.imagen) && <img src={asset(t.mini || t.imagen)} alt="" loading="lazy" decoding="async" />}
+              </span>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+    <div class="portada__sombra" aria-hidden="true"></div>
+    <div class="portada__in">
+      <p class="label portada__lb" data-reveal="wipe">Trabajos hechos en nuestra empresa</p>
+      <h1 id="t" class="display" data-reveal="mask" style="--i:1">Portafolio</h1>
+    </div>
+  </section>
+
+  <!-- Filtros fijos -->
+  <div class="barra">
+    <div class="barra__in">
+      <Filtros items={categoriasTrabajo} destino="#galeria" etiqueta="Filtrar trabajos por categoría" variante="selector" />
+      <form class="buscar" role="search" onsubmit="return false">
+        <label class="sr-only" for="buscar-q">Buscar un trabajo</label>
+        <svg class="buscar__ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+        <input id="buscar-q" class="buscar__in" type="search" placeholder="Buscar trabajo…" autocomplete="off" enterkeyhint="search" />
+        <button type="button" class="buscar__x" aria-label="Borrar búsqueda" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Galería uniforme -->
+  <section class="galeria-wrap" aria-label="Trabajos">
+    <ul id="galeria" class="galeria">
+      {trabajos.map((t, i) => (
+        <li class="obra" data-cat={t.categoria} data-q={`${t.titulo} ${t.categoria}`} data-reveal style={`--i:${i % 4}`}>
+          <button type="button" class="obra__btn" data-i={i} aria-label={`Ver en grande: ${t.titulo}, ${t.categoria}`}>
+            <Foto src={t.mini ?? t.imagen} alt={`${t.titulo} · ${t.categoria}`} ratio="4 / 3" tono={i % 3 === 1 ? 'medio' : 'claro'} eager={i < 4} />
+            <span class="obra__lupa" aria-hidden="true">Ver <Icon name="arrow" /></span>
+          </button>
+          <p class="obra__pie"><span class="label accent">{t.categoria}</span><span class="obra__t">{t.titulo}</span></p>
+        </li>
+      ))}
+    </ul>
+    <p class="sin-res" hidden>No encontramos trabajos con “<span class="sin-res__q"></span>”. <button type="button" class="sin-res__btn">Ver todos</button></p>
+      </section>
+
+  <!-- Visor a pantalla completa -->
+  <dialog class="visor" aria-label="Visor de trabajos" tabindex="-1">
+    <div class="visor__top">
+      <p class="label visor__info" aria-live="polite"><span class="visor__cat"></span> · <span class="visor__n"></span></p>
+      <button type="button" class="visor__cerrar" aria-label="Cerrar"><Icon name="close" /></button>
+    </div>
+    <figure class="visor__fig">
+      <div class="visor__marco"></div>
+      <figcaption class="visor__t"></figcaption>
+    </figure>
+    <button type="button" class="visor__nav visor__nav--ant" aria-label="Foto anterior"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button type="button" class="visor__nav visor__nav--sig" aria-label="Foto siguiente"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M15 5l-7 7 7 7"/></svg></button>
+  </dialog>
+
+  <CtaFinal titulo="¿Quieres algo así para tu negocio?" />
+</Base>
+
+<script is:inline>
+  (function () {
+    var galeria = document.getElementById('galeria');
+    var input = document.getElementById('buscar-q');
+    if (!galeria || !input) return;
+    var x = document.querySelector('.buscar__x');
+    var vacio = document.querySelector('.sin-res');
+    var vq = document.querySelector('.sin-res__q');
+    var cat = '*';
+    function norm(t) { return (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+    var obras = Array.prototype.slice.call(galeria.querySelectorAll('.obra'));
+    obras.forEach(function (li) { li._q = norm(li.dataset.q); });
+    function aplicar() {
+      var palabras = norm(input.value).trim().split(/\s+/).filter(Boolean);
+      var n = 0;
+      obras.forEach(function (li) {
+        var ok = (cat === '*' || li.dataset.cat === cat) && palabras.every(function (w) { return li._q.indexOf(w) > -1; });
+        li.hidden = !ok; if (ok) n++;
+      });
+      x.hidden = !input.value;
+      vacio.hidden = n > 0; vq.textContent = input.value.trim();
+    }
+    galeria.addEventListener('filtrado', function (e) { cat = e.detail.filtro === 'Todos' ? '*' : e.detail.filtro; aplicar(); });
+    input.addEventListener('input', aplicar);
+    x.addEventListener('click', function () { input.value = ''; aplicar(); input.focus(); });
+    vacio.querySelector('.sin-res__btn').addEventListener('click', function () {
+      input.value = ''; var t = document.querySelector('[data-filtros] [data-f="*"]'); if (t) t.click(); else aplicar();
+    });
+  })();
+</script>
+<script is:inline define:vars={{ datos: trabajos.map((t) => ({ titulo: t.titulo, categoria: t.categoria, imagen: asset(t.imagen) })) }}>
+  (function () {
+    var galeria = document.getElementById('galeria');
+    var visor = document.querySelector('.visor');
+    if (!galeria || !visor || typeof visor.showModal !== 'function') return;
+    var marco = visor.querySelector('.visor__marco');
+    var tCat = visor.querySelector('.visor__cat');
+    var tN = visor.querySelector('.visor__n');
+    var tT = visor.querySelector('.visor__t');
+    var lista = [], pos = 0, origen = null;
+
+    // Solo las fotos visibles con el filtro actual
+    function visibles() {
+      return Array.prototype.slice.call(galeria.querySelectorAll('.obra'))
+        .filter(function (li) { return !li.hidden; })
+        .map(function (li) { return Number(li.querySelector('.obra__btn').dataset.i); });
+    }
+    function mostrar() {
+      var d = datos[lista[pos]];
+      marco.innerHTML = '';
+      if (d.imagen) {
+        var img = document.createElement('img');
+        img.src = d.imagen; img.alt = d.titulo + ' · ' + d.categoria;
+        marco.appendChild(img);
+        marco.classList.remove('visor__marco--vacio');
+      } else {
+        marco.classList.add('visor__marco--vacio');
+        marco.textContent = 'Foto por confirmar';
+      }
+      tCat.textContent = d.categoria;
+      tN.textContent = (pos + 1) + ' / ' + lista.length;
+      tT.textContent = d.titulo;
+    }
+    function ir(paso) { pos = (pos + paso + lista.length) % lista.length; mostrar(); }
+
+    galeria.addEventListener('click', function (e) {
+      var b = e.target.closest('.obra__btn'); if (!b) return;
+      origen = b; lista = visibles(); pos = Math.max(0, lista.indexOf(Number(b.dataset.i)));
+      mostrar(); visor.showModal(); visor.focus();
+    });
+    visor.querySelector('.visor__nav--ant').addEventListener('click', function () { ir(-1); });
+    visor.querySelector('.visor__nav--sig').addEventListener('click', function () { ir(1); });
+    visor.querySelector('.visor__cerrar').addEventListener('click', function () { visor.close(); });
+    visor.addEventListener('close', function () { if (origen) origen.focus(); });
+    visor.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight') ir(1);
+      else if (e.key === 'ArrowLeft') ir(-1);
+    });
+    // Deslizar con el dedo
+    var x0 = null;
+    visor.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+    visor.addEventListener('touchend', function (e) {
+      if (x0 === null) return;
+      var dx = e.changedTouches[0].clientX - x0; x0 = null;
+      if (Math.abs(dx) > 40) ir(dx < 0 ? 1 : -1);
+    });
+  })();
+</script>
+
+<style>
+  /* Portada */
+  .portada {
+    position: relative; overflow: hidden; display: flex; align-items: flex-end;
+    min-height: 260px; background: var(--color-bg-inverse); color: var(--color-text-inverse);
+  }
+  .hoja { position: absolute; left: -10%; right: -10%; top: 50%; transform: translateY(-50%) rotate(-5deg); opacity: .6; }
+  .hoja__cinta { display: flex; width: max-content; }
+  .hoja__grupo {
+    display: grid; grid-template-rows: repeat(6, 54px); grid-auto-flow: column; grid-auto-columns: 72px;
+    gap: 6px; padding-right: 6px;
+  }
+  .hoja__cuadro { position: relative; display: block; background: #34383b; border: 1px solid #55595c; overflow: hidden; }
+  .hoja__cuadro--1 { background: #3a3e41; }
+  .hoja__cuadro--2 { background: #24272a; }
+  .hoja__cuadro--3 { background: #4a4f52; }
+  .hoja__cuadro::after { content: ''; position: absolute; left: 4px; top: 4px; width: 7px; height: 7px; border-left: 1px solid var(--color-brand-red); border-top: 1px solid var(--color-brand-red); opacity: .7; }
+  .hoja__cuadro img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) brightness(.75); }
+  .portada__sombra { position: absolute; inset: 0; background: linear-gradient(90deg, rgb(4 6 6 / .95) 0%, rgb(4 6 6 / .6) 45%, rgb(4 6 6 / .15) 100%); }
+  .portada__in { position: relative; width: 100%; display: grid; gap: var(--space-sm); padding: var(--space-3xl) var(--space-md) var(--space-xl); }
+  .portada__lb { color: var(--primitive-gray-300); }
+  .portada h1 { margin: 0; padding-block: .04em; }
+  @media (prefers-reduced-motion: no-preference) {
+    .hoja__cinta { animation: hoja 120s linear infinite; }
+  }
+  @keyframes hoja { to { transform: translateX(-50%); } }
+
+  /* Filtros fijos bajo el menú */
+  .barra {
+    position: sticky; top: 0; z-index: 20;
+    padding: var(--space-sm) var(--space-md);
+    background: rgb(255 255 255 / .92); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--color-border-default);
+    transition: top .35s cubic-bezier(.2, .7, .2, 1);
+  }
+  :global(html:has(.header:not(.is-hidden))) .barra { top: var(--header-h); }
+  .barra :global(.filtros) { overflow-x: auto; }
+  .barra__in { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); }
+  @media (min-width: 900px) { .barra__in { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); } }
+  /* Buscador: mismo bloque gris que los filtros */
+  .buscar { position: relative; display: flex; align-items: center; height: 48px; background: var(--color-bg-secondary); border-radius: 10px; }
+  @media (min-width: 900px) { .buscar { width: 300px; flex: none; } }
+  .buscar__ico { position: absolute; left: 14px; width: 20px; height: 20px; color: var(--color-text-secondary); pointer-events: none; }
+  .buscar__in {
+    width: 100%; height: 100%; padding: 0 44px 0 44px; border: 1px solid transparent; border-radius: 10px;
+    background: transparent; color: var(--color-text-primary); font: inherit; font-size: 16px; outline: none;
+    transition: border-color .2s ease, background-color .2s ease;
+  }
+  .buscar__in::placeholder { color: var(--color-text-secondary); }
+  .buscar__in::-webkit-search-cancel-button { display: none; }
+  .buscar__in:focus { border-color: var(--color-bg-inverse); background: var(--color-bg-primary); }
+  .buscar__x { position: absolute; right: 4px; width: 40px; height: 40px; display: grid; place-items: center; border: 0; background: none; color: var(--color-text-primary); cursor: pointer; border-radius: 7px; }
+  .buscar__x[hidden] { display: none; }
+  .buscar__x svg { width: 18px; height: 18px; }
+  .buscar__x:hover { background: var(--color-border-default); }
+  .sin-res { margin: var(--space-xl) 0; color: var(--color-text-secondary); }
+  .sin-res[hidden] { display: none; }
+  .sin-res__btn { margin-left: 6px; padding: 0; border: 0; background: none; font: inherit; color: var(--color-action-primary); text-decoration: underline; cursor: pointer; }
+
+  /* Galería: todas iguales */
+  .galeria-wrap { padding: var(--space-lg) var(--space-md) var(--space-3xl); }
+  .galeria { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-lg) var(--space-sm); margin: 0; padding: 0; list-style: none; }
+  .galeria :global([hidden]) { display: none !important; }
+  .obra__btn { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; overflow: hidden; }
+  .obra__btn :global(.foto img), .obra__btn :global(.foto .foto__vacio) { transition: transform .7s var(--ease-out); }
+  .obra__lupa {
+    position: absolute; right: 0; bottom: 0; display: none; align-items: center; gap: var(--space-xs);
+    padding: var(--space-xs) var(--space-sm); background: var(--color-action-primary); color: var(--color-text-inverse);
+    font-family: var(--font-label); font-weight: 700; font-size: var(--text-label); letter-spacing: .08em; text-transform: uppercase;
+  }
+  .obra__lupa :global(svg) { width: 14px; height: 14px; }
+  .obra__pie { display: grid; gap: 2px; margin: var(--space-xs) 0 0; }
+  .obra__t { font-size: var(--text-body-sm); font-weight: 500; }
+  .nota { margin-top: var(--space-xl); }
+
+  @media (hover: hover) and (pointer: fine) {
+    .obra__lupa { display: inline-flex; clip-path: inset(0 0 0 100%); transition: clip-path .35s var(--ease-out); }
+    .obra__btn:hover .obra__lupa, .obra__btn:focus-visible .obra__lupa { clip-path: inset(0 0 0 0); }
+    .obra__btn:hover :global(.foto img), .obra__btn:hover :global(.foto .foto__vacio) { transform: scale(1.05); }
+  }
+
+  /* Visor */
+  .visor {
+    width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+    background: var(--color-bg-inverse); color: var(--color-text-inverse);
+  }
+  .visor[open] { display: grid; grid-template-rows: auto 1fr; }
+  .visor::backdrop { background: rgb(4 6 6 / .9); }
+  .visor__top { display: flex; align-items: center; justify-content: space-between; padding: var(--space-sm) var(--space-md); }
+  .visor__info { margin: 0; color: var(--primitive-gray-300); }
+  .visor__cat { color: var(--color-brand-red); }
+  .visor__cerrar, .visor__nav {
+    display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0;
+    background: transparent; color: var(--color-text-inverse); cursor: pointer;
+  }
+  .visor__cerrar :global(svg), .visor__nav :global(svg) { width: 24px; height: 24px; }
+  .visor__fig { display: grid; align-content: center; justify-items: center; gap: var(--space-sm); margin: 0; padding: 0 var(--space-md) var(--space-xl); min-height: 0; }
+  .visor__marco { width: min(100%, calc((100dvh - 180px) * 4 / 3)); aspect-ratio: 4 / 3; display: grid; place-items: center; }
+  .visor__marco :global(img) { width: 100%; height: 100%; object-fit: contain; }
+  .visor__marco--vacio {
+    background: #2b2e30; color: var(--primitive-gray-300);
+    font-family: var(--font-label); font-weight: 700; font-size: var(--text-label); letter-spacing: .08em; text-transform: uppercase;
+  }
+  .visor__t { color: var(--primitive-gray-300); font-size: var(--text-body-sm); }
+  .visor__nav { position: absolute; top: 50%; transform: translateY(-50%); background: rgb(4 6 6 / .5); }
+  .visor__nav--ant { left: var(--space-xs); }
+  .visor__nav--sig svg { transform: rotate(180deg); }
+  .visor:focus { outline: none; }
+  .visor__nav--sig { right: var(--space-xs); }
+  .visor__nav:hover, .visor__cerrar:hover { color: var(--color-brand-red); }
+
+  @media (min-width: 700px) {
+    .galeria { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (min-width: 900px) {
+    .portada { min-height: 0; height: clamp(320px, 38vh, 420px); }
+    .hoja__grupo { grid-template-rows: repeat(6, 66px); grid-auto-columns: 88px; gap: 8px; padding-right: 8px; }
+    .portada__in { padding: var(--space-4xl) var(--space-lg) var(--space-2xl); }
+    .barra { padding: var(--space-sm) var(--space-lg); }
+    .galeria-wrap { padding: var(--space-xl) var(--space-lg) var(--space-5xl); }
+    .galeria { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-xl) var(--space-md); }
+    .visor__top { padding: var(--space-md) var(--space-lg); }
+    .visor__nav { width: 56px; height: 56px; }
+    .visor__nav--ant { left: var(--space-lg); }
+    .visor__nav--sig { right: var(--space-lg); }
+  }
+</style>

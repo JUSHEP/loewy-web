@@ -1,0 +1,71 @@
+/* Tokens: mismos nombres que las variables de Figma (Loewy Design – Web) */
+:root {
+  /* Primitivos */
+  --primitive-white: #ffffff;
+  --primitive-gray-100: #f2f2f2;
+  --primitive-gray-300: #d6d6d6;
+  --primitive-gray-500: #6b6b6b;
+  --primitive-black: #040606;
+  --primitive-red-500: #ed1c24; /* rojo del logo: líneas y marcas */
+  --primitive-red-700: #b51f25; /* rojo de acción: botones y texto */
+  --primitive-red-800: #8f181d; /* hover */
+
+  /* Color semántico */
+  --color-bg-primary: var(--primitive-white);
+  --color-bg-secondary: var(--primitive-gray-100);
+  --color-bg-inverse: var(--primitive-black);
+  --color-text-primary: var(--primitive-black);
+  --color-text-secondary: var(--primitive-gray-500);
+  --color-text-inverse: var(--primitive-white);
+  --color-text-accent: var(--primitive-red-700);
+  --color-border-default: var(--primitive-gray-300);
+  --color-border-strong: var(--primitive-black);
+  --color-brand-red: var(--primitive-red-500);
+  --color-action-primary: var(--primitive-red-700);
+  --color-action-primary-hover: var(--primitive-red-800);
+
+  /* Espaciado */
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-2xl: 48px;
+  --space-3xl: 64px;
+  --space-4xl: 96px;
+  --space-5xl: 128px;
+
+  /* Radios */
+  --radius-none: 0;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-full: 999px;
+
+  /* Tipografía */
+  --font-sans: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-label: 'Nunito', ui-rounded, system-ui, sans-serif; /* etiquetas en mayúsculas: redondeada */
+
+  /* Escala fluida: celular (390) → escritorio (1440) */
+  --text-display: clamp(2.75rem, 1.2rem + 6.4vw, 5.5rem);   /* 44 → 88 */
+  --text-h1: clamp(2.25rem, 1.6rem + 2.6vw, 3.5rem);        /* 36 → 56 */
+  --text-h2: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem);        /* 28 → 40 */
+  --text-h3: clamp(1.25rem, 1.15rem + 0.4vw, 1.5rem);       /* 20 → 24 */
+  --text-body-lg: 1.125rem;
+  --text-body: 1rem;
+  --text-body-sm: 0.875rem;
+  --text-label: 0.8125rem;
+  --text-label-lg: 0.9375rem;
+
+  /* Layout */
+  --page-x: 20px;
+  --max-w: 1440px;
+  --header-h: 64px;
+}
+
+@media (min-width: 900px) {
+  :root {
+    --page-x: 80px;
+    --header-h: 88px;
+  }
+}

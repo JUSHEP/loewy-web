@@ -1,0 +1,30 @@
+---
+// Botón flotante de WhatsApp. Este mismo punto (#chat-anchor) es donde
+// más adelante se conectará el chat propio con IA.
+import Icon from './Icon.astro';
+import { waLink } from '../data/negocio';
+---
+<div id="chat-anchor" class="fab-wrap">
+  <a class="fab" href={waLink()} target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp">
+    <Icon name="whatsapp" />
+    <span class="fab__txt">Escríbenos</span>
+  </a>
+</div>
+<style>
+  .fab-wrap { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 60; }
+  .fab {
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--space-xs);
+    width: 56px; height: 56px; border-radius: var(--radius-full);
+    background: var(--color-action-primary); color: var(--color-text-inverse);
+    box-shadow: 0 8px 24px rgb(4 6 6 / .25); text-decoration: none; font-weight: 500;
+    transition: background-color .2s ease;
+  }
+  .fab:hover { background: var(--color-action-primary-hover); }
+  .fab :global(svg) { width: 26px; height: 26px; }
+  .fab__txt { display: none; }
+  @media (min-width: 900px) {
+    .fab-wrap { right: 32px; bottom: 32px; }
+    .fab { width: auto; padding-inline: var(--space-lg); }
+    .fab__txt { display: inline; }
+  }
+</style>

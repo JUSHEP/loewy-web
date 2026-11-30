@@ -1,0 +1,15 @@
+---
+import Base from '../layouts/Base.astro';
+import { url } from '../lib/url';
+---
+<Base title="Página no encontrada" description="La página que buscas no existe.">
+  <section class="section">
+    <div class="wrap editorial">
+      <p class="label accent">404</p>
+      <div style="display:grid;gap:24px;justify-items:start">
+        <h1 class="display">Esta página no existe.</h1>
+        <a class="btn btn--secondary" href={url('/')}>Volver al inicio</a>
+      </div>
+    </div>
+  </section>
+</Base>

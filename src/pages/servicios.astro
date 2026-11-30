@@ -1,0 +1,159 @@
+---
+import Base from '../layouts/Base.astro';
+import Foto from '../components/Foto.astro';
+import CtaFinal from '../components/CtaFinal.astro';
+import { servicios, num } from '../data/servicios';
+import { waLink } from '../data/negocio';
+import patron from '../assets/patron-taller.svg?url';
+---
+<Base
+  title="Servicios"
+  description="Servicios de Loewy Design en Bogotá: diseño, letreros y avisos, impresión en gran formato, corte láser, plotter de corte, impresión láser y fotográfica, laminación, estampados, sellos, anillado, instalación y pocillos personalizados."
+>
+  <!-- Banda negra con el patrón del taller (el mismo que imprime el plotter del Home) -->
+  <section class="banda" aria-labelledby="t">
+    <div class="banda__patron" style={`background-image:url("${patron}")`} aria-hidden="true"></div>
+    <div class="banda__sombra" aria-hidden="true"></div>
+    <div class="banda__in">
+      <p class="label banda__lb" data-reveal="wipe">Del diseño a la instalación</p>
+      <h1 id="t" class="display" data-reveal="mask" style="--i:1">Servicios</h1>
+    </div>
+  </section>
+
+  <section class="lista-wrap" aria-label="Lista de servicios">
+    <div class="lista-ancho">
+      <div id="lista-servicios" class="lista">
+        {servicios.map((s, i) => (
+          <details class="svc" id={s.slug} data-cat={s.categoria} data-reveal>
+            <summary class="svc__sum">
+              <span class="label accent">{num(i)}<span class="svc__cat"> · {s.categoria}</span></span>
+              <h2 class="svc__nombre">{s.nombre}</h2>
+              <span class="svc__signo" aria-hidden="true"></span>
+            </summary>
+            <div class="svc__body">
+              <div class="svc__texto">
+                <p class="muted">{s.descripcion}</p>
+                <a class="link-arrow" href={waLink(`Hola, Loewy Design. Quiero cotizar: ${s.nombre}.`)} target="_blank" rel="noopener">Cotizar este servicio <span class="svc__flecha" aria-hidden="true">→</span></a>
+              </div>
+              <Foto src={s.fotos?.[0]} alt={`Ejemplo de ${s.nombre.toLowerCase()}`} pie="Foto por confirmar" ratio="16 / 10" class="svc__foto" eager={i < 2} />
+            </div>
+          </details>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <CtaFinal titulo="¿No ves lo que necesitas?" mensaje="Hola, Loewy Design. Tengo una consulta sobre un trabajo." />
+</Base>
+
+<script is:inline>
+  (function () {
+    var mq = window.matchMedia('(min-width: 900px)');
+    var all = document.querySelectorAll('details.svc');
+    function sync() {
+      all.forEach(function (d) { if (mq.matches) d.open = true; });
+      if (!mq.matches && location.hash) {
+        var t = document.getElementById(location.hash.slice(1));
+        if (t && t.tagName === 'DETAILS') { t.open = true; }
+      }
+    }
+    document.querySelectorAll('.svc__sum').forEach(function (s) {
+      s.addEventListener('click', function (e) { if (mq.matches) e.preventDefault(); });
+    });
+    sync();
+    mq.addEventListener('change', sync);
+    window.addEventListener('hashchange', sync);
+  })();
+</script>
+
+<style>
+  /* Banda del título */
+  .banda {
+    position: relative; overflow: hidden; display: flex; align-items: flex-end;
+    min-height: 260px; background: var(--color-bg-inverse); color: var(--color-text-inverse);
+  }
+  .banda__patron {
+    position: absolute; inset: -2px; opacity: .3;
+    background-size: 560px 560px; background-repeat: repeat; background-position: 0 0;
+  }
+  .banda__sombra { position: absolute; inset: 0; background: linear-gradient(90deg, rgb(4 6 6 / .92) 0%, rgb(4 6 6 / .55) 45%, rgb(4 6 6 / .1) 100%); }
+  .banda__in { position: relative; width: 100%; display: grid; gap: var(--space-sm); padding: var(--space-3xl) var(--space-md) var(--space-xl); }
+  .banda__lb { color: var(--primitive-gray-300); }
+  .banda h1 { margin: 0; padding-block: .04em; }
+  /* El patrón se desliza muy lento, como papel saliendo del plotter */
+  @media (prefers-reduced-motion: no-preference) {
+    .banda__patron { animation: papel 90s linear infinite; }
+  }
+  @keyframes papel { to { background-position: 0 560px; } }
+
+  /* La lista arranca arriba y ocupa todo el ancho de la pantalla */
+  .lista-wrap { padding-bottom: var(--space-3xl); }
+  /* Sin márgenes laterales: las líneas van de borde a borde; el texto lleva un respiro mínimo */
+  .lista-ancho { padding-inline: 0; }
+  .svc__sum, .svc__body { padding-inline: var(--space-md); }
+  .lista { border-bottom: 1px solid var(--color-border-strong); }
+  .svc { border-top: 1px solid var(--color-border-strong); scroll-margin-top: calc(var(--header-h) + var(--space-md)); }
+  .svc__sum {
+    display: grid; grid-template-columns: auto 1fr 24px; align-items: center; gap: var(--space-sm);
+    min-height: 64px; padding-block: var(--space-md); cursor: pointer; list-style: none;
+  }
+  .svc__sum::-webkit-details-marker { display: none; }
+  .svc__cat { display: none; }
+  .svc__nombre { font-size: var(--text-h3); font-weight: 500; line-height: 1.25; }
+  .svc__signo { position: relative; width: 18px; height: 18px; justify-self: end; }
+  .svc__signo::before, .svc__signo::after { content: ''; position: absolute; left: 0; top: 8px; width: 18px; height: 2px; background: currentColor; transition: transform .2s ease; }
+  .svc__signo::after { transform: rotate(90deg); }
+  .svc[open] .svc__signo::after { transform: rotate(0); }
+  /* Celular: al abrir, primero la foto y luego el texto */
+  .svc__body { display: grid; gap: var(--space-md); padding-bottom: var(--space-lg); }
+  .svc__body :global(.svc__foto) { order: -1; }
+  .svc__texto { display: grid; gap: var(--space-md); align-content: start; }
+  .svc:target .svc__nombre { color: var(--color-text-accent); }
+
+  /* Escritorio: cada fila es nombre | descripción + cotizar | foto grande */
+  @media (min-width: 900px) {
+    .banda { min-height: 0; height: clamp(320px, 38vh, 420px); }
+    .banda__patron { background-size: 720px 720px; }
+    @keyframes papel { to { background-position: 0 720px; } }
+    .banda__in { padding: var(--space-4xl) var(--space-lg) var(--space-2xl); }
+    .lista-wrap { padding-bottom: var(--space-5xl); }
+    .svc {
+      display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+      gap: var(--space-2xl); padding-block: var(--space-2xl);
+    }
+    .svc__sum { display: grid; grid-template-columns: 1fr; align-content: start; gap: var(--space-sm); cursor: default; padding: 0; min-height: 0; }
+    .svc__cat { display: inline; }
+    .svc__nombre { font-size: var(--text-h2); }
+    .svc__signo { display: none; }
+    .svc__sum { padding-left: var(--space-lg); }
+    /* La foto llega hasta el borde derecho de la pantalla */
+    .svc__body {
+      display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 5fr);
+      gap: var(--space-2xl); padding: 0; align-items: start;
+    }
+    .svc__body :global(.svc__foto) { order: 0; }
+
+    /* Detalle "línea de corte": al pasar el cursor por la fila */
+    .svc { position: relative; }
+    .svc::before {
+      content: ''; position: absolute; left: 0; right: 0; top: -1px; height: 2px;
+      background: var(--color-brand-red); transform: scaleX(0); transform-origin: left; pointer-events: none;
+    }
+    .svc:first-child::before { top: 0; }
+    .svc__nombre, .svc__flecha { display: inline-block; }
+  }
+  @media (min-width: 900px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .svc::before { transition: transform .55s var(--ease-out); }
+    .svc__nombre { transition: transform .45s var(--ease-out), color .25s ease; }
+    .svc__flecha { transition: transform .35s var(--ease-out); }
+    .svc :global(.svc__foto img), .svc :global(.svc__foto .foto__vacio) { transition: transform .8s var(--ease-out); }
+    .svc:hover::before { transform: scaleX(1); }
+    .svc:hover .svc__nombre { transform: translateX(8px); }
+    .svc:hover .svc__flecha { transform: translateX(5px); }
+    .svc:hover :global(.svc__foto img), .svc:hover :global(.svc__foto .foto__vacio) { transform: scale(1.05); }
+  }
+  /* Con "reducir movimiento" queda solo la línea, sin animación */
+  @media (min-width: 900px) and (hover: hover) and (prefers-reduced-motion: reduce) {
+    .svc:hover::before { transform: scaleX(1); }
+  }
+</style>

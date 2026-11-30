@@ -1,0 +1,79 @@
+---
+// Animaciones de scroll. Todo es mejora progresiva:
+// - Sin JavaScript o con "reducir movimiento", el contenido se ve completo y quieto.
+// - Solo se anima transform/opacity/clip-path (rápido en celular).
+---
+<script is:inline>
+  (function () {
+    var root = document.documentElement;
+    if (!root.classList.contains('motion')) return;
+
+    // 1. Aparición al entrar en pantalla: [data-reveal] y fotos (marcas de corte)
+    // Los elementos con máscara (clip-path) no tienen área visible al inicio,
+    // así que se observa a su contenedor y se activan desde ahí.
+    var linked = new Map();
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        e.target.classList.add('is-in');
+        (linked.get(e.target) || []).forEach(function (t) { t.classList.add('is-in'); });
+        io.unobserve(e.target);
+      });
+    }, { rootMargin: '0px 0px -12% 0px', threshold: 0.05 });
+    document.querySelectorAll('[data-reveal], .foto').forEach(function (el) {
+      var mode = el.getAttribute('data-reveal');
+      if (mode === 'wipe' || mode === 'mask') {
+        var host = el.parentElement;
+        if (!linked.has(host)) { linked.set(host, []); io.observe(host); }
+        linked.get(host).push(el);
+      } else {
+        io.observe(el);
+      }
+    });
+
+    // 2. Entrada del hero (espera la animación del logo si está corriendo)
+    var wait = root.classList.contains('intro') ? 1250 : 60;
+    setTimeout(function () { root.classList.add('hero-in'); }, wait);
+
+    // 3. Scroll: parallax del hero y header que se esconde al bajar
+    var heroFoto = document.querySelector('.hero__foto');
+    var header = document.querySelector('.header');
+    var overlay = header && header.hasAttribute('data-overlay');
+    var lastY = window.scrollY, ticking = false;
+
+    function update() {
+      ticking = false;
+      var y = window.scrollY, vh = window.innerHeight;
+
+      if (heroFoto && y < vh * 1.2) {
+        heroFoto.style.transform = 'translate3d(0,' + (y * 0.25).toFixed(1) + 'px,0) scale(1.06)';
+      }
+
+      if (header) {
+        if (overlay) header.classList.toggle('is-solid', y > 40);
+        var menuOpen = document.querySelector('dialog.menu[open]');
+        if (!menuOpen) header.classList.toggle('is-hidden', y > 240 && y > lastY + 4);
+        if (y < lastY - 4 || y <= 240) header.classList.remove('is-hidden');
+      }
+      lastY = y;
+    }
+    window.addEventListener('scroll', function () {
+      if (!ticking) { ticking = true; requestAnimationFrame(update); }
+    }, { passive: true });
+    window.addEventListener('resize', update);
+    update();
+  })();
+
+  // Videos: pausados fuera de pantalla (ahorra batería) y quietos con "reducir movimiento"
+  (function () {
+    var vids = document.querySelectorAll('[data-media] video');
+    if (!vids.length) return;
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    vids.forEach(function (v) { if (reduce) { v.removeAttribute('autoplay'); v.pause(); } });
+    if (reduce || !('IntersectionObserver' in window)) return;
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { var pr = e.target.play(); if (pr && pr.catch) pr.catch(function () {}); } else e.target.pause(); });
+    });
+    vids.forEach(function (v) { io.observe(v); });
+  })();
+</script>

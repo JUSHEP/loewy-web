@@ -1,0 +1,23 @@
+---
+import Foto from './Foto.astro';
+import type { Trabajo } from '../data/portafolio';
+interface Props { t: Trabajo; grande?: boolean; class?: string; i?: number; ratio?: string }
+// ratio: si se pasa, la foto respeta esa proporción (diagramación en columnas)
+const { t, grande = false, class: cls, i = 0, ratio } = Astro.props;
+---
+<article class:list={['trabajo', { 'trabajo--grande': grande, 'trabajo--libre': !!ratio }, cls]} data-cat={t.categoria} data-reveal style={`--i:${i}`}>
+  <Foto src={t.imagen} alt={`${t.titulo} · ${t.categoria}`} medida={grande ? (t.medida ?? 'medida por confirmar') : null} ratio={ratio ?? '4 / 3'} />
+  <div class="trabajo__info">
+    <h3 class="trabajo__t">{t.titulo}</h3>
+    <p class="label muted">{t.categoria}{t.medida ? ` · ${t.medida}` : ''}</p>
+  </div>
+</article>
+<style>
+  .trabajo { display: flex; flex-direction: column; gap: var(--space-sm); }
+  .trabajo__info { display: grid; gap: 2px; }
+  .trabajo__t { font-size: var(--text-body-lg); font-weight: 500; line-height: 1.3; }
+  @media (min-width: 900px) {
+    .trabajo:not(.trabajo--libre) :global(.foto) { aspect-ratio: auto; flex: 1; min-height: 240px; }
+    .trabajo__t { font-size: var(--text-h3); }
+  }
+</style>

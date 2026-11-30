@@ -1,0 +1,236 @@
+---
+/*
+  HeroFondo.astro · fondo animado "Pasada" del hero (Home).
+  Un carro de plotter imprime, franja por franja, un collage gris del taller
+  (src/assets/patron-taller.svg: vector de trazos blancos, cada ícono con su tono; mosaico sin costuras).
+  Uso, en lugar de la foto:  <HeroFondo class="hero__foto" />
+  - class: con "hero__foto", Motion.astro le sigue aplicando el parallax.
+  - texto: selector del bloque de texto del hero (por defecto, el padre del <h1>).
+*/
+interface Props {
+  class?: string;
+  texto?: string;
+}
+const { class: clase, texto } = Astro.props;
+import collage from '../assets/patron-taller.svg?url'; // en preview queda incrustado
+---
+
+<div class:list={['hero-fondo', clase]} data-texto={texto} data-collage={collage} aria-hidden="true">
+  <canvas class="hero-fondo__lienzo"></canvas>
+</div>
+
+<style>
+  /* Ocupa todo el hero, debajo del degradado y del texto */
+  .hero-fondo {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: #040606; /* negro de tokens.css */
+    pointer-events: none;
+  }
+  .hero-fondo__lienzo {
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 0.6s ease;
+  }
+  /* Intensidad general del fondo: 0 a 1 */
+  .hero-fondo.listo .hero-fondo__lienzo {
+    opacity: var(--hero-fondo-opacidad, 1);
+  }
+</style>
+
+<script is:inline>
+(() => {
+// Ajustes rápidos
+const AJUSTES = {
+  retraso: .25, // s quieto al cargar
+  velocidad: 1, // 0.7 calmado · 1.3 vivo
+  carro: 620,   // px/s del carro
+  franja: .04,  // alto de la pasada (fracción del ancho)
+  riel: 2,      // px de aire entre el menú y el carro
+  mosaico: .55, // ancho del patrón (fracción del ancho de pantalla)
+  collage: .32, // intensidad del patrón: 0 a 1
+  hoja: .17     // opacidad del tono de la hoja
+};
+// Colores de tokens.css (los grises intermedios salen de la opacidad)
+const rgba = (h, a) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+const NEGRO = '#040606', G2 = '#D6D6D6', G3 = '#6B6B6B', ROJO = '#ED1C24';
+const TINTA = { g: rgba(G3, .6), c: rgba(G2, .22), r: ROJO, riel: rgba(G3, .55), luz: rgba(G2, .55), ranura: rgba(NEGRO, .55), apagado: rgba(ROJO, .35) };
+
+const raiz = document.currentScript && document.currentScript.previousElementSibling;
+const lienzo = raiz && raiz.querySelector('canvas');
+const ctx = lienzo && lienzo.getContext('2d');
+if (!ctx) return;
+const hero = raiz.parentElement;
+const lim = (v, a, b) => (v < a ? a : v > b ? b : v);
+const redondo = (x, y, w, h, r) => (ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h));
+const suave = (x) => x * x * (3 - 2 * x);
+const mq = matchMedia('(prefers-reduced-motion: reduce)');
+const t0 = performance.now(), espera = AJUSTES.retraso * 1000;
+let W = 0, H = 0, dpr = 1, L = null, zona = null, bloque = null, t = 0;
+let raf = 0, reloj = 0, corre = false, visible = true, vivo = true, previo = 0, arranque = 0, pendiente = false;
+let reducir = mq.matches;
+let img = null, tira = null; // collage y su franja ya escalada (se pinta una vez, no en cada cuadro)
+
+function maquetar() {
+  const Tp = Math.max(1.1, W / AJUSTES.carro);
+  const cw = lim(W * .055, 46, 84);
+  // Riel pegado al header: el carro queda justo debajo del menú.
+  // Se suma lo que recorta el scale(1.06) del parallax (3% arriba) y el alto del carro.
+  const yRiel = Math.round(H * .03 + 10 + (cw * .34) / 2 + AJUSTES.riel);
+  L = { W0: W, H0: H, Tp, Tc: Tp + .5, S: lim(W * AJUSTES.franja, 26, 56), y: yRiel, cw };
+  L.g = ctx.createLinearGradient(0, L.y, 0, L.y + H * .75); // tono de la hoja, se desvanece hacia abajo
+  L.g.addColorStop(0, rgba(G3, AJUSTES.hoja)); L.g.addColorStop(1, rgba(G3, AJUSTES.hoja / 4));
+}
+const quieto = () => L.Tc * 36 + L.Tp * .62; // cuadro con "reducir movimiento"
+
+// Carro: arranca, va parejo y frena
+function perfil(u) { const a = .14, v = 1 / (1 - a); return u < a ? v * u * u / (2 * a) : u > 1 - a ? 1 - v * (1 - u) * (1 - u) / (2 * a) : v * (u - a / 2); }
+// Carro y papel en el tiempo t
+function estado(t) {
+  const k = Math.floor(t / L.Tc), u = t - k * L.Tc, ida = k % 2 === 0, x0 = -L.cw / 2, x1 = W + L.cw / 2;
+  if (u < L.Tp) { const s = perfil(u / L.Tp); return { ida, imp: true, x: ida ? x0 + (x1 - x0) * s : x1 - (x1 - x0) * s, m: k * L.S, P: k * L.S }; }
+  const v = lim((u - L.Tp - .14) / .36, 0, 1);
+  return { ida, imp: false, x: ida ? x1 : x0, m: (k + suave(v)) * L.S, P: (k + 1) * L.S };
+}
+// Pinta el collage una sola vez, ya escalado y con su intensidad, en una franja del ancho
+// de la pantalla. En cada cuadro solo se copia: en el celular escalar la imagen cada vez la trababa.
+function hacerTira() {
+  tira = null;
+  if (!img || !W) return;
+  // El SVG se dibuja al tamaño exacto en pantalla (nítido), una sola vez
+  const lado = Math.round(lim(W * AJUSTES.mosaico, 420, 760) * dpr);
+  const t = document.createElement('canvas'); t.width = t.height = lado;
+  t.getContext('2d').drawImage(img, 0, 0, lado, lado);
+  const c = document.createElement('canvas'); c.width = Math.round(W * dpr); c.height = lado;
+  const cx = c.getContext('2d');
+  cx.globalAlpha = AJUSTES.collage; cx.fillStyle = cx.createPattern(t, 'repeat'); cx.fillRect(0, 0, c.width, c.height);
+  tira = { c, h: lado / dpr };
+}
+function dibujar(t) {
+  const e = estado(t), { S, y, cw } = L, base = y + S + e.m, yt = base - e.P;
+  // Solo se ve lo impreso: lo de abajo y la franja hasta el carro
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, yt, W, H - yt);
+  if (e.imp) { if (e.ida) ctx.rect(0, y, Math.max(0, e.x), S); else ctx.rect(e.x, y, W - e.x, S); }
+  ctx.clip();
+  ctx.fillStyle = L.g;
+  ctx.fillRect(0, y, W, H - y);
+  // El collage va pegado al papel: baja con cada pasada
+  if (tira) {
+    const th = tira.h;
+    for (let yy = (((base % th) + th) % th) - th; yy < H; yy += th) {
+      const yp = Math.round(yy * dpr) / dpr; // a pixel entero: copia directa, sin reescalar
+      if (yp + th > y) ctx.drawImage(tira.c, 0, yp, W, th);
+    }
+  }
+  ctx.restore();
+  // Riel, carro y tinta (roja al imprimir)
+  const ry = y - 10, ch = Math.round(cw * .34), cy = ry + ch / 2 - 2;
+  ctx.fillStyle = TINTA.riel; ctx.fillRect(0, ry - 1, W, 2);
+  ctx.fillStyle = G3; ctx.beginPath(); redondo(e.x - cw / 2, ry - ch / 2, cw, ch, 3); ctx.fill();
+  ctx.fillStyle = TINTA.luz; ctx.fillRect(e.x - cw / 2 + 4, ry - ch / 2 + 2, cw - 8, 1);
+  ctx.fillStyle = TINTA.ranura; ctx.fillRect(e.x - cw * .28, ry - 1, cw * .56, ch / 2 - 1);
+  ctx.fillStyle = e.imp ? ROJO : TINTA.apagado; ctx.fillRect(e.x - 1, cy, 2, y + S - cy);
+}
+
+// Zona del texto en px del lienzo (descuenta el parallax)
+function preparar() {
+  zona = null;
+  if (!bloque || !W) return;
+  const lr = lienzo.getBoundingClientRect(), k = lr.width / W || 1, rg = document.createRange(), tw = document.createTreeWalker(bloque, NodeFilter.SHOW_TEXT);
+  let x1 = -1, y0 = 1e9, n;
+  while ((n = tw.nextNode())) {
+    if (!n.nodeValue.trim()) continue;
+    rg.selectNodeContents(n);
+    for (const r of rg.getClientRects()) { if (r.right > x1) x1 = r.right; if (r.top < y0) y0 = r.top; }
+  }
+  if (x1 < 0) return;
+  const F = Math.max(56, H * .13), ay = Math.max(0, (y0 - lr.top) / k - 18), bx = (x1 - lr.left) / k + 22, NADA = 'rgba(0,0,0,0)';
+  const lin = (a, b, c, d, i, f) => { const g = ctx.createLinearGradient(a, b, c, d); g.addColorStop(0, i); g.addColorStop(1, f); return g; };
+  const r = ctx.createRadialGradient(bx, ay, 0, bx, ay, F);
+  r.addColorStop(0, '#000'); r.addColorStop(1, NADA);
+  zona = { F, ay, bx, r, v: lin(0, ay - F, 0, ay, NADA, '#000'), h: lin(bx, 0, bx + F, 0, '#000', NADA) };
+}
+// Transparente detrás del texto: el titular queda sobre negro
+function borrar() {
+  const z = zona;
+  if (!z) return;
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.fillStyle = '#000'; ctx.fillRect(0, z.ay, z.bx, H - z.ay);
+  ctx.fillStyle = z.v; ctx.fillRect(0, z.ay - z.F, z.bx, z.F);
+  ctx.fillStyle = z.h; ctx.fillRect(z.bx, z.ay, z.F, H - z.ay);
+  ctx.fillStyle = z.r; ctx.fillRect(z.bx, z.ay - z.F, z.F, z.F);
+  ctx.globalCompositeOperation = 'source-over';
+}
+function pintar() {
+  if (!vivo || !W) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  dibujar(reducir ? quieto() : t);
+  borrar();
+}
+function medir() {
+  const w = lienzo.clientWidth, h = lienzo.clientHeight, dd = Math.min(devicePixelRatio || 1, 2);
+  if (!vivo || !w || !h) return;
+  const anchoNuevo = w !== W || dd !== dpr;
+  if (w !== W || h !== H || dd !== dpr) { W = w; H = h; dpr = dd; lienzo.width = Math.round(W * dpr); lienzo.height = Math.round(H * dpr); }
+  if (anchoNuevo || (img && !tira)) hacerTira();
+  // Rehace la maqueta si cambia el ancho o mucho el alto
+  if (!L || W !== L.W0 || Math.abs(H - L.H0) > L.H0 * .15) { const nuevo = !L; maquetar(); if (nuevo) t = L.Tc * 37 + L.Tp * .35; }
+  preparar();
+  pintar();
+}
+function bucle(ahora) {
+  raf = requestAnimationFrame(bucle);
+  const dt = Math.min(.05, (ahora - previo) / 1000);
+  previo = ahora;
+  t += dt * AJUSTES.velocidad * suave(Math.min(1, (ahora - arranque) / 400)); // arranque suave
+  pintar();
+}
+// Corre solo si se ve, con la pestaña activa y sin "reducir movimiento"
+function actualizar() {
+  const debe = vivo && visible && !document.hidden && !reducir, falta = t0 + espera - performance.now();
+  clearTimeout(reloj);
+  if (debe && falta > 0) { reloj = setTimeout(actualizar, falta); return; }
+  if (debe && !corre) { corre = true; previo = arranque = performance.now(); raf = requestAnimationFrame(bucle); }
+  else if (!debe && corre) { corre = false; cancelAnimationFrame(raf); }
+}
+const io = new IntersectionObserver((e) => { visible = e[e.length - 1].isIntersecting; actualizar(); });
+const ro = new ResizeObserver(() => medir());
+// Parallax: recalcula la zona del texto, una vez por cuadro
+const alMover = () => {
+  if (!vivo || !visible || pendiente) return;
+  pendiente = true;
+  requestAnimationFrame(() => { pendiente = false; preparar(); if (!corre) pintar(); });
+};
+function iniciar() {
+  if (!vivo) return;
+  bloque = (raiz.dataset.texto && hero.querySelector(raiz.dataset.texto)) || (hero.querySelector('h1') || {}).parentElement || null;
+  io.observe(hero);
+  ro.observe(lienzo);
+  if (bloque) ro.observe(bloque); // detecta el cambio de fuentes
+  document.addEventListener('visibilitychange', actualizar);
+  addEventListener('scroll', alMover, { passive: true });
+  if (mq.addEventListener) mq.addEventListener('change', (e) => { reducir = e.matches; pintar(); actualizar(); });
+  setTimeout(() => { preparar(); pintar(); }, espera + 600); // titular ya en su sitio
+  // Collage: se carga sin frenar la animación; mientras tanto solo se ve el tono de la hoja
+  if (raiz.dataset.collage) {
+    const im = new Image();
+    im.decoding = 'async';
+    im.onload = () => { img = im; hacerTira(); pintar(); };
+    im.src = raiz.dataset.collage;
+  }
+  medir();
+  raiz.classList.add('listo');
+  actualizar();
+}
+// Arranca tras el HTML y el primer pintado: no frena la carga
+const arrancar = () => requestAnimationFrame(() => setTimeout(iniciar, 0));
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arrancar, { once: true });
+else arrancar();
+})();
+</script>

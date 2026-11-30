@@ -1,0 +1,189 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import { negocio, waLink, mensajeGeneral, waDisenador } from '../data/negocio';
+
+const ficha = [
+  { k: 'WhatsApp', v: negocio.whatsappVisible, link: waLink() },
+  { k: 'Horario', v: negocio.horario },
+  { k: 'Días', v: negocio.dias ?? 'Por confirmar', pend: !negocio.dias },
+  { k: 'Dirección', v: negocio.direccion ?? 'Por confirmar', pend: !negocio.direccion, link: negocio.mapa.url },
+  { k: 'Ciudad', v: 'Bogotá' },
+  { k: 'Redes', v: negocio.redes.length ? negocio.redes.map((r) => r.nombre).join(' · ') : 'Por confirmar', pend: !negocio.redes.length },
+];
+const preview = import.meta.env.PUBLIC_FILE_LINKS === '1';
+const { lat, lng } = negocio.mapa;
+const mapaEmbed = `https://maps.google.com/maps?q=${lat},${lng}&z=17&hl=es&output=embed`;
+---
+<Base
+  title="Contacto"
+  description={`Contacta a Loewy Design en Bogotá por WhatsApp al ${negocio.whatsappVisible}. Atendemos de lunes a sábado, de ${negocio.horario}. ${negocio.direccion}, Bogotá.`}
+>
+  <!-- Banda: conversación de WhatsApp -->
+  <section class="banda" aria-labelledby="t">
+    <div class="chat" aria-hidden="true">
+      <p class="chat__msg">{mensajeGeneral}<span class="chat__hora">✓✓</span></p>
+      <p class="chat__escribe"><i></i><i></i><i></i></p>
+    </div>
+    <div class="banda__sombra" aria-hidden="true"></div>
+    <div class="banda__in">
+      <p class="label banda__lb" data-reveal="wipe">Respondemos por WhatsApp</p>
+      <h1 id="t" class="display" data-reveal="mask" style="--i:1">Contacto</h1>
+    </div>
+  </section>
+
+  <section class="section contacto" aria-label="Datos de contacto">
+    <div class="contacto__in">
+      <div class="contacto__llamado">
+        <p class="label muted" data-reveal>Escríbenos</p>
+        <a data-reveal style="--i:1" class="h1 numero" href={waLink()} target="_blank" rel="noopener">{negocio.whatsappVisible}</a>
+        <a class="btn btn--primary btn--block" data-reveal style="--i:2" href={waLink()} target="_blank" rel="noopener">Escribir por WhatsApp <Icon name="whatsapp" /></a>
+      </div>
+      <dl class="ficha">
+        {ficha.filter((f) => f.k !== 'WhatsApp').map((f, i) => (
+          <div class="ficha__fila" data-reveal style={`--i:${i}`}>
+            <dt class="label muted">{f.k}</dt>
+            <dd class:list={['body-lg', { muted: f.pend }]}>
+              {f.link ? <a href={f.link} target="_blank" rel="noopener">{f.v}</a> : f.v}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  </section>
+
+  <!-- Anuncio: asesoría directa con el diseñador -->
+  <section class="asesoria-wrap" aria-labelledby="t-asesoria">
+    <div class="asesoria" data-reveal>
+      <div class="asesoria__patron" aria-hidden="true"></div>
+      <div class="asesoria__txt">
+        <p class="label asesoria__lb">Atención directa</p>
+        <h2 id="t-asesoria" class="h2 asesoria__t">Asesoría personalizada con el diseñador</h2>
+        <p class="asesoria__sub">Escríbele directamente por WhatsApp al <a href={waDisenador()} target="_blank" rel="noopener">{negocio.disenador.visible}</a></p>
+      </div>
+      <a class="btn asesoria__btn" href={waDisenador()} target="_blank" rel="noopener">Hablar con el diseñador <Icon name="whatsapp" /></a>
+    </div>
+  </section>
+
+  <section class="mapa" aria-label="Ubicación">
+    {preview
+      ? <div class="mapa__vista mapa__vista--prev" aria-hidden="true"><span class="mapa__pin"></span></div>
+      : <iframe class="mapa__vista" src={mapaEmbed} title={`Mapa: ${negocio.nombre}, ${negocio.direccion}, Bogotá`} loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>}
+    <div class="mapa__card">
+      <p class="label mapa__lb">Ubicación</p>
+      <p class="mapa__dir">{negocio.direccion}<br />Bogotá</p>
+      <p class="body-sm mapa__hor">{negocio.dias} · {negocio.horario}</p>
+      <a class="mapa__ir" href={negocio.mapa.url} target="_blank" rel="noopener">Cómo llegar <Icon name="arrow" /></a>
+    </div>
+  </section>
+
+  {preview && (
+    <section class="section" aria-label="Espacio reservado">
+      <div class="wrap">
+        <div class="reservado label muted">Espacio reservado · chat propio con IA (fase futura). Solo visible en la vista previa.</div>
+      </div>
+    </section>
+  )}
+</Base>
+
+<style>
+  /* Banda negra con la conversación */
+  .banda {
+    position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end;
+    min-height: 340px; background: var(--color-bg-inverse); color: var(--color-text-inverse);
+  }
+  .banda__sombra { position: absolute; inset: 0; background: linear-gradient(to top, rgb(4 6 6 / .95) 25%, rgb(4 6 6 / 0) 70%); pointer-events: none; }
+  .banda__in { position: relative; width: 100%; display: grid; gap: var(--space-sm); padding: 0 var(--space-md) var(--space-xl); }
+  .banda__lb { color: var(--primitive-gray-300); }
+  .banda h1 { margin: 0; padding-block: .04em; }
+
+  .chat { position: absolute; left: var(--space-md); right: var(--space-md); top: var(--space-xl); display: grid; gap: var(--space-sm); }
+  .chat p { margin: 0; }
+  .chat__msg {
+    justify-self: end; max-width: 300px; padding: var(--space-sm) var(--space-md);
+    background: #1f2326; color: var(--primitive-gray-200, #D6D6D6); border-radius: 14px 14px 3px 14px;
+    font-size: var(--text-body-sm); line-height: 1.45;
+  }
+  .chat__hora { margin-left: var(--space-xs); color: var(--color-brand-red); font-size: .75em; letter-spacing: -2px; }
+  .chat__escribe {
+    justify-self: start; display: inline-flex; gap: 5px; padding: 12px 16px;
+    background: #2b2f32; border-radius: 14px 14px 14px 3px;
+  }
+  .chat__escribe i { width: 7px; height: 7px; border-radius: 50%; background: var(--primitive-gray-500, #6B6B6B); }
+
+  /* Animación: llega el mensaje y luego "escribiendo…" (solo con movimiento) */
+  :global(html.motion) .chat__msg, :global(html.motion) .chat__escribe { opacity: 0; transform: translateY(12px); }
+  :global(html.motion.hero-in) .chat__msg { animation: llega .55s var(--ease-out) .5s forwards; }
+  :global(html.motion.hero-in) .chat__escribe { animation: llega .45s var(--ease-out) 1.5s forwards; }
+  :global(html.motion.hero-in) .chat__escribe i { animation: punto 1.2s ease-in-out 2s infinite; }
+  :global(html.motion.hero-in) .chat__escribe i:nth-child(2) { animation-delay: 2.15s; }
+  :global(html.motion.hero-in) .chat__escribe i:nth-child(3) { animation-delay: 2.3s; }
+  @keyframes llega { to { opacity: 1; transform: none; } }
+  @keyframes punto { 0%, 60%, 100% { transform: none; background: var(--primitive-gray-500, #6B6B6B); } 30% { transform: translateY(-4px); background: var(--color-brand-red); } }
+
+  /* Datos */
+  .contacto__in { display: grid; gap: var(--space-2xl); padding-inline: var(--space-md); }
+  .contacto__llamado { display: grid; gap: var(--space-md); justify-items: start; align-content: start; }
+  .numero { color: var(--color-text-accent); text-decoration: none; white-space: nowrap; }
+  .numero:hover { text-decoration: underline; text-underline-offset: 6px; }
+  .ficha { margin: 0; border-bottom: 1px solid var(--color-border-strong); }
+  .ficha__fila { display: grid; grid-template-columns: 110px 1fr; gap: var(--space-md); align-items: baseline; padding-block: var(--space-md); border-top: 1px solid var(--color-border-strong); }
+  .ficha dd { margin: 0; }
+  .ficha a { color: inherit; }
+  /* Anuncio de asesoría */
+  .asesoria-wrap { padding: 0 var(--space-md) var(--space-3xl); }
+  .asesoria {
+    position: relative; overflow: hidden; display: grid; gap: var(--space-lg); align-items: center;
+    padding: var(--space-xl) var(--space-lg); background: var(--color-bg-inverse); color: var(--color-text-inverse);
+    border-left: 6px solid var(--color-brand-red);
+  }
+  .asesoria__patron {
+    position: absolute; inset: 0; opacity: .22; pointer-events: none;
+    background: url('../assets/patron-taller.svg') 0 0 / 420px 420px repeat;
+    -webkit-mask-image: linear-gradient(90deg, transparent 35%, #000 100%); mask-image: linear-gradient(90deg, transparent 35%, #000 100%);
+  }
+  .asesoria__txt { position: relative; display: grid; gap: var(--space-xs); }
+  .asesoria__lb { margin: 0; color: var(--color-brand-red); }
+  .asesoria__t { margin: 0; text-wrap: balance; }
+  .asesoria__sub { margin: 0; color: var(--primitive-gray-300); }
+  .asesoria__sub a { color: var(--color-text-inverse); font-weight: 500; white-space: nowrap; }
+  .asesoria__btn { position: relative; justify-self: start; background: var(--color-bg-primary); color: var(--color-text-primary); }
+  .asesoria__btn:hover { background: var(--color-brand-red); color: var(--color-text-inverse); }
+  @media (max-width: 899px) { .asesoria__btn { width: 100%; justify-self: stretch; } }
+  @media (min-width: 900px) {
+    .asesoria-wrap { padding-inline: var(--space-lg); }
+    .asesoria { grid-template-columns: 1fr auto; padding: var(--space-2xl) var(--space-2xl); }
+  }
+
+  /* Mapa: en blanco y negro como el resto del sitio; toma color al pasar el mouse */
+  .mapa { position: relative; display: grid; background: var(--color-bg-inverse); }
+  .mapa__vista { display: block; width: 100%; height: 340px; border: 0; filter: grayscale(1) contrast(1.05); transition: filter .4s ease; }
+  .mapa:hover .mapa__vista, .mapa:focus-within .mapa__vista { filter: none; }
+  .mapa__vista--prev { filter: none; position: relative; background: var(--color-bg-inverse) url('../assets/patron-taller.svg') 0 0 / 420px 420px repeat; opacity: 1; }
+  .mapa__vista--prev::after { content: ''; position: absolute; inset: 0; background: rgb(4 6 6 / .6); }
+  .mapa__pin { position: absolute; z-index: 1; left: 50%; top: 45%; width: 28px; height: 28px; background: var(--color-brand-red); border-radius: 50% 50% 50% 0; transform: translate(-50%, -100%) rotate(-45deg); box-shadow: 0 0 0 8px rgb(237 28 36 / .25); }
+  .mapa__pin::after { content: ''; position: absolute; inset: 9px; background: #fff; border-radius: 50%; }
+  .mapa__card {
+    display: grid; gap: 6px; padding: var(--space-lg) var(--space-md);
+    background: var(--color-bg-primary); color: var(--color-text-primary); border-top: 1px solid var(--color-border-strong);
+  }
+  .mapa__lb { margin: 0; color: var(--color-text-accent); }
+  .mapa__dir { margin: 0; font-size: 1.375rem; line-height: 1.25; }
+  .mapa__hor { margin: 0; color: var(--color-text-secondary); }
+  .mapa__ir { display: inline-flex; align-items: center; gap: 8px; margin-top: var(--space-xs); color: var(--color-action-primary); text-decoration: none; font-weight: 500; width: max-content; }
+  .mapa__ir:hover { text-decoration: underline; text-underline-offset: 5px; }
+  .mapa__ir :global(svg) { width: 18px; height: 18px; transition: transform .25s ease; }
+  .mapa__ir:hover :global(svg) { transform: translateX(4px); }
+  .reservado { margin-top: var(--space-md); display: grid; place-items: center; min-height: 140px; padding: var(--space-lg); text-align: center; border: 1.5px dashed var(--color-text-secondary); }
+  @media (max-width: 899px) { .contacto__llamado .btn { width: 100%; } }
+  @media (min-width: 900px) {
+    .banda { min-height: 0; height: clamp(340px, 42vh, 460px); }
+    .banda__sombra { background: linear-gradient(90deg, rgb(4 6 6 / .9) 25%, rgb(4 6 6 / 0) 60%); }
+    .banda__in { padding: 0 var(--space-lg) var(--space-2xl); }
+    .chat { left: auto; right: 12%; top: 50%; width: 340px; transform: translateY(-50%); }
+    .chat__msg { max-width: 320px; font-size: 1rem; }
+    .contacto__in { grid-template-columns: 6fr 6fr; gap: var(--space-3xl); align-items: start; padding-inline: var(--space-lg); }
+    .mapa__vista { height: 520px; }
+    .mapa__card { position: absolute; left: var(--space-lg); bottom: var(--space-lg); width: 340px; padding: var(--space-lg); border: 0; box-shadow: 0 12px 40px rgb(4 6 6 / .25); }
+  }
+</style>

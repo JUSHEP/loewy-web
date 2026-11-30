@@ -1,0 +1,20 @@
+---
+import Icon from './Icon.astro';
+import { waLink } from '../data/negocio';
+interface Props { titulo: string; etiqueta?: string; mensaje?: string }
+const { titulo, etiqueta, mensaje } = Astro.props;
+---
+<section class="section section--dark cta" aria-labelledby="cta-titulo">
+  <div class="wrap cta__in">
+    {etiqueta && <p class="label cta__lbl" data-reveal="wipe">{etiqueta}</p>}
+    <h2 id="cta-titulo" class="display cta__t" data-reveal="mask" style="--i:1" set:html={titulo} />
+    <a data-reveal style="--i:3" class="btn btn--primary btn--block" href={waLink(mensaje)} target="_blank" rel="noopener">Cotizar por WhatsApp <Icon name="whatsapp" /></a>
+  </div>
+</section>
+<style>
+  .cta { border-top: 1px solid #2a2a2a; }
+  .cta__in { display: grid; gap: var(--space-xl); justify-items: start; }
+  .cta__lbl { color: var(--color-brand-red); }
+  .cta__t { max-width: 14ch; }
+  @media (max-width: 899px) { .cta__in .btn { width: 100%; } }
+</style>
