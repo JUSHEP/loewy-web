@@ -172,26 +172,29 @@ function actualizar(){
   btn.disabled = !listo;
 }
 
+const clics = {};
 pasos.forEach(p=>p.querySelector('.fila').addEventListener('click',()=>{
-  if(hechos.has(p.dataset.id)) return;
-  pendiente = p; salida = Date.now();
-  p.classList.add('esperando'); p.querySelector('.estado').textContent='Verificando…';
+  const id = p.dataset.id;
+  if(hechos.has(id) || clics[id]) return;
+  clics[id] = Date.now();
+  p.querySelector('.estado').textContent='Verificando…';
 }));
-function volver(){
-  if(!pendiente) return;
-  const p = pendiente, fuera = Date.now()-salida; pendiente = null;
-  p.classList.remove('esperando');
-  if(p.dataset.id === 'web'){
-    if(fuera >= ESPERA_WEB){ preg.classList.add('abierta'); p.querySelector('.estado').textContent='Responde'; resp.focus(); }
-    else p.querySelector('.estado').textContent='Explora un poco más';
-  } else {
-    if(fuera >= ESPERA_RED) hechos.add(p.dataset.id);
-    else p.querySelector('.estado').textContent='Seguir';
-  }
-  actualizar();
+function revisar(){
+  const ahora = Date.now();
+  pasos.forEach(p=>{
+    const id = p.dataset.id, t = clics[id];
+    if(!t || hechos.has(id)) return;
+    if(id === 'web'){
+      if(ahora - t >= ESPERA_WEB && !preg.classList.contains('abierta')){
+        preg.classList.add('abierta'); p.querySelector('.estado').textContent='Responde';
+      }
+    } else if(ahora - t >= ESPERA_RED){ hechos.add(id); actualizar(); }
+  });
 }
-document.addEventListener('visibilitychange',()=>{ if(!document.hidden) volver(); });
-window.addEventListener('focus', volver);
+setInterval(revisar, 1000);
+document.addEventListener('visibilitychange', revisar);
+window.addEventListener('focus', revisar);
+window.addEventListener('pageshow', revisar);
 
 resp.addEventListener('input',()=>err.textContent='');
 document.getElementById('enviar').addEventListener('click',()=>{
