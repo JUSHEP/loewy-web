@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loewy Design · Gira y gana</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{--rojo:#e10600;--rojo-suave:#fdecec;--negro:#111;--gris:#6b6b6b;--linea:#e8e8e8;--fondo:#f6f6f6}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--fondo);color:var(--negro);min-height:100vh;padding:20px 14px 40px}
+  .card{max-width:440px;margin:0 auto;background:#fff;border-radius:20px;border:1px solid var(--linea);overflow:hidden}
+  header{padding:26px 22px 20px;text-align:center;border-bottom:1px solid var(--linea)}
+  .logo{font-weight:800;font-size:15px;letter-spacing:.12em}
+  .logo span{color:var(--rojo)}
+  .tag{display:inline-block;margin-top:16px;font-size:12px;font-weight:600;color:var(--rojo);background:var(--rojo-suave);padding:5px 12px;border-radius:99px}
+  h1{font-size:28px;font-weight:800;line-height:1.15;margin:12px 0 8px;letter-spacing:-.02em}
+  h1 span{color:var(--rojo)}
+  .sub{font-size:14px;color:var(--gris)}
+  .progreso{padding:16px 22px 6px}
+  .progreso .txt{display:flex;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:8px}
+  .progreso .txt b{color:var(--rojo)}
+  .barra{height:6px;background:var(--linea);border-radius:99px;overflow:hidden}
+  .barra div{height:100%;width:0;background:var(--rojo);transition:width .4s}
+  .pasos{padding:8px 22px 20px}
+  .paso{border:1px solid var(--linea);border-radius:14px;margin-top:10px;transition:.2s}
+  .paso.hecho{border-color:var(--rojo);background:#fffafa}
+  .fila{display:flex;align-items:center;gap:12px;padding:13px 14px;text-decoration:none;color:inherit;cursor:pointer}
+  .ic{width:38px;height:38px;border-radius:10px;background:var(--fondo);display:grid;place-items:center;flex-shrink:0}
+  .ic svg{width:20px;height:20px}
+  .t{flex:1;font-size:14px;font-weight:600}
+  .t small{display:block;font-size:12px;font-weight:400;color:var(--gris)}
+  .estado{font-size:12px;font-weight:700;padding:6px 12px;border-radius:99px;background:var(--negro);color:#fff;white-space:nowrap}
+  .paso.hecho .estado{background:var(--rojo)}
+  .esperando .estado{background:var(--linea);color:var(--gris)}
+  .pregunta{display:none;padding:0 14px 14px}
+  .pregunta.abierta{display:block}
+  .pregunta label{font-size:13px;font-weight:600;display:block;margin-bottom:8px}
+  .pregunta textarea{width:100%;font:inherit;font-size:14px;border:1px solid var(--linea);border-radius:10px;padding:10px;resize:none;height:70px}
+  .pregunta textarea:focus{outline:2px solid var(--rojo);border-color:transparent}
+  .pregunta .err{font-size:12px;color:var(--rojo);margin-top:6px;min-height:14px}
+  .btn{font:inherit;font-weight:700;font-size:15px;width:100%;padding:15px;border:0;border-radius:12px;background:var(--rojo);color:#fff;cursor:pointer;transition:.2s}
+  .btn.sec{background:var(--negro);font-size:13px;padding:11px;margin-top:6px}
+  .btn:disabled{background:var(--linea);color:#aaa;cursor:not-allowed}
+  .zona{padding:22px;border-top:1px solid var(--linea);text-align:center}
+  .ruleta-box{position:relative;width:280px;max-width:100%;aspect-ratio:1;margin:4px auto 20px}
+  canvas{width:100%;height:100%;border-radius:50%;transition:opacity .3s}
+  .bloq canvas{opacity:.2}
+  .puntero{position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:12px solid transparent;border-right:12px solid transparent;border-top:22px solid var(--negro);z-index:2}
+  .candado{position:absolute;inset:0;display:grid;place-items:center;font-size:14px;font-weight:700;color:var(--gris)}
+  .ruleta-box:not(.bloq) .candado{display:none}
+  .premio{display:none;margin-top:18px;border:2px dashed var(--rojo);border-radius:14px;padding:18px}
+  .premio .lbl{font-size:13px;font-weight:600;color:var(--gris)}
+  .premio .pct{font-size:56px;font-weight:800;color:var(--rojo);line-height:1.1}
+  .premio .cod{font-size:18px;font-weight:800;letter-spacing:.08em;background:var(--fondo);border-radius:8px;padding:10px;margin:10px 0}
+  .premio small{font-size:12px;color:var(--gris)}
+  footer{max-width:440px;margin:16px auto 0;text-align:center;font-size:11px;color:#999;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="card">
+  <header>
+    <!-- Reemplazar por <img src="logo.png" height="32"> cuando tengamos el logo -->
+    <div class="logo">LOEWY <span>DESIGN</span></div>
+    <div class="tag">Sorteo instantáneo</div>
+    <h1>Gana hasta <span>10% de descuento</span> en tu pedido</h1>
+    <p class="sub">Completa los pasos y gira la ruleta. Toma menos de 2 minutos.</p>
+  </header>
+
+  <div class="progreso">
+    <div class="txt"><span>Tu progreso</span><span><b id="cont">0</b> de 4 pasos</span></div>
+    <div class="barra"><div id="barra"></div></div>
+  </div>
+
+  <div class="pasos">
+    <div class="paso" data-id="ig">
+      <a class="fila" href="https://www.instagram.com/designloewy/" target="_blank" rel="noopener">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="#111"/></svg></div>
+        <div class="t">Síguenos en Instagram<small>@designloewy</small></div><div class="estado">Seguir</div></a>
+    </div>
+    <div class="paso" data-id="fb">
+      <a class="fila" href="https://www.facebook.com/profile.php?id=61567071659483" target="_blank" rel="noopener">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2"><path d="M15 3h-2a4 4 0 0 0-4 4v3H7v4h2v7h4v-7h3l1-4h-4V7a1 1 0 0 1 1-1h2z"/></svg></div>
+        <div class="t">Síguenos en Facebook<small>Loewy Design</small></div><div class="estado">Seguir</div></a>
+    </div>
+    <div class="paso" data-id="tt">
+      <a class="fila" href="https://www.tiktok.com/@loewydesign" target="_blank" rel="noopener">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2"><path d="M14 3v11a4 4 0 1 1-4-4"/><path d="M14 3a5 5 0 0 0 5 5"/></svg></div>
+        <div class="t">Síguenos en TikTok<small>@loewydesign</small></div><div class="estado">Seguir</div></a>
+    </div>
+    <div class="paso" data-id="web">
+      <a class="fila" href="https://xn--loewydiseo-19a.com/" target="_blank" rel="noopener">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></div>
+        <div class="t">Explora nuestro portafolio<small>loewydiseño.com</small></div><div class="estado">Visitar</div></a>
+      <div class="pregunta" id="pregunta">
+        <label for="resp">¿Cuál trabajo del portafolio te gustó más?</label>
+        <textarea id="resp" placeholder="El letrero de la panadería, porque…"></textarea>
+        <div class="err" id="err"></div>
+        <button class="btn sec" id="enviar">Enviar respuesta</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="zona">
+    <div class="ruleta-box bloq" id="box">
+      <div class="puntero"></div>
+      <canvas id="rueda" width="560" height="560"></canvas>
+      <div class="candado">Completa los 4 pasos</div>
+    </div>
+    <button class="btn" id="girar" disabled>Girar la ruleta</button>
+    <div class="premio" id="premio">
+      <div class="lbl">¡Ganaste!</div>
+      <div class="pct" id="pct"></div>
+      <div class="cod" id="cod"></div>
+      <small>Muestra esta pantalla en caja. Válido una sola vez.</small>
+    </div>
+  </div>
+</div>
+
+<footer>Un giro por persona<br>Loewy Design · Diagonal 69B Sur #78I-06, Bogotá</footer>
+
+<script>
+// ===== Premios: valor y probabilidad (peso). Editar aquí =====
+const PREMIOS = [
+  {v:2,  p:0,  c:'#ffffff', t:'#111'},     // se ve pero nunca cae
+  {v:5,  p:45, c:'#e10600', t:'#fff'},
+  {v:3,  p:0,  c:'#111111', t:'#fff'},     // se ve pero nunca cae
+  {v:5,  p:45, c:'#e10600', t:'#fff'},
+  {v:10, p:10, c:'#ffffff', t:'#e10600'},
+  {v:7,  p:0,  c:'#111111', t:'#fff'},     // se ve pero nunca cae
+];
+// Pega aquí la URL de la app web de Google Apps Script (dejar vacío = no guarda)
+const SHEET_URL = '';
+const ESPERA_RED = 5000;   // ms fuera para marcar una red como seguida
+const ESPERA_WEB = 15000;  // ms fuera para habilitar la pregunta del portafolio
+
+const pasos = [...document.querySelectorAll('.paso')];
+const btn = document.getElementById('girar'), box = document.getElementById('box');
+const cv = document.getElementById('rueda'), ctx = cv.getContext('2d');
+const preg = document.getElementById('pregunta'), resp = document.getElementById('resp'), err = document.getElementById('err');
+const hechos = new Set();
+let pendiente = null, salida = 0, rot = 0;
+
+let guardado = null;
+try { guardado = JSON.parse(localStorage.getItem('loewy_premio')); } catch(e){}
+
+function dibujar(){
+  const n = PREMIOS.length, r = 280, a = 2*Math.PI/n;
+  ctx.clearRect(0,0,560,560);
+  ctx.save(); ctx.translate(r,r); ctx.rotate(rot);
+  PREMIOS.forEach((pr,i)=>{
+    ctx.beginPath(); ctx.moveTo(0,0); ctx.arc(0,0,r-4,i*a,(i+1)*a); ctx.fillStyle=pr.c; ctx.fill();
+    ctx.save(); ctx.rotate(i*a+a/2); ctx.fillStyle=pr.t;
+    ctx.font='800 46px "Plus Jakarta Sans"'; ctx.textAlign='right'; ctx.fillText(pr.v+'%', r-30, 16); ctx.restore();
+  });
+  ctx.restore();
+  ctx.beginPath(); ctx.arc(r,r,r-4,0,2*Math.PI); ctx.lineWidth=6; ctx.strokeStyle='#111'; ctx.stroke();
+  ctx.beginPath(); ctx.arc(r,r,34,0,2*Math.PI); ctx.fillStyle='#fff'; ctx.fill(); ctx.lineWidth=6; ctx.stroke();
+}
+
+function actualizar(){
+  pasos.forEach(p=>{
+    const h = hechos.has(p.dataset.id);
+    p.classList.toggle('hecho',h);
+    if(h) p.querySelector('.estado').textContent='Listo ✓';
+  });
+  document.getElementById('cont').textContent = hechos.size;
+  document.getElementById('barra').style.width = (hechos.size/4*100)+'%';
+  const listo = hechos.size === 4 && !guardado;
+  box.classList.toggle('bloq', !listo && !guardado);
+  btn.disabled = !listo;
+}
+
+pasos.forEach(p=>p.querySelector('.fila').addEventListener('click',()=>{
+  if(hechos.has(p.dataset.id)) return;
+  pendiente = p; salida = Date.now();
+  p.classList.add('esperando'); p.querySelector('.estado').textContent='Verificando…';
+}));
+function volver(){
+  if(!pendiente) return;
+  const p = pendiente, fuera = Date.now()-salida; pendiente = null;
+  p.classList.remove('esperando');
+  if(p.dataset.id === 'web'){
+    if(fuera >= ESPERA_WEB){ preg.classList.add('abierta'); p.querySelector('.estado').textContent='Responde'; resp.focus(); }
+    else p.querySelector('.estado').textContent='Explora un poco más';
+  } else {
+    if(fuera >= ESPERA_RED) hechos.add(p.dataset.id);
+    else p.querySelector('.estado').textContent='Seguir';
+  }
+  actualizar();
+}
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) volver(); });
+window.addEventListener('focus', volver);
+
+resp.addEventListener('input',()=>err.textContent='');
+document.getElementById('enviar').addEventListener('click',()=>{
+  const v = resp.value.trim();
+  if(v.length < 10){ err.textContent='Cuéntanos un poco más (mínimo 10 caracteres).'; return; }
+  try{ localStorage.setItem('loewy_opinion', v); }catch(e){}
+  hechos.add('web'); preg.classList.remove('abierta'); actualizar();
+  box.scrollIntoView({behavior:'smooth',block:'center'});
+});
+
+function enviarSheet(g){
+  if(!SHEET_URL) return;
+  let op=''; try{ op = localStorage.getItem('loewy_opinion')||''; }catch(e){}
+  fetch(SHEET_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},
+    body:JSON.stringify({opinion:op, premio:g.v, codigo:g.cod})}).catch(()=>{});
+}
+function elegir(){
+  const total = PREMIOS.reduce((s,x)=>s+x.p,0);
+  let r = Math.random()*total;
+  for(let i=0;i<PREMIOS.length;i++){ r-=PREMIOS[i].p; if(r<0) return i; }
+  return 1;
+}
+function codigo(v){
+  const ch='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s='';
+  for(let i=0;i<4;i++) s+=ch[Math.floor(Math.random()*ch.length)];
+  return 'LOEWY-'+v+'-'+s;
+}
+function mostrar(g){
+  document.getElementById('pct').textContent = g.v+'%';
+  document.getElementById('cod').textContent = g.cod;
+  document.getElementById('premio').style.display='block';
+  btn.textContent='Ya giraste'; btn.disabled=true;
+}
+
+btn.addEventListener('click',()=>{
+  btn.disabled=true;
+  const i = elegir(), n = PREMIOS.length, a = 2*Math.PI/n;
+  const destino = -Math.PI/2 - (i*a + a/2) + (Math.random()-.5)*a*0.6;
+  const inicio = rot;
+  const meta = inicio + (((destino - inicio) % (2*Math.PI)) + 2*Math.PI) % (2*Math.PI) + 2*Math.PI*6;
+  const t0 = performance.now(), dur = 5000;
+  (function anim(t){
+    const k = Math.min((t-t0)/dur,1), e = 1-Math.pow(1-k,4);
+    rot = inicio + (meta-inicio)*e; dibujar();
+    if(k<1) requestAnimationFrame(anim);
+    else {
+      guardado = {v:PREMIOS[i].v, cod:codigo(PREMIOS[i].v), f:Date.now()};
+      try{ localStorage.setItem('loewy_premio', JSON.stringify(guardado)); }catch(e){}
+      enviarSheet(guardado);
+      mostrar(guardado);
+    }
+  })(t0);
+});
+
+document.fonts.ready.then(dibujar); dibujar();
+if(guardado){ pasos.forEach(p=>hechos.add(p.dataset.id)); mostrar(guardado); }
+actualizar();
+</script>
+</body>
+</html>
